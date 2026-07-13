@@ -133,11 +133,11 @@ namespace DebugMod
                 {
                     if (bossData[DebugMod.GetSceneName()].Value == "killedGrimm")
                     {
-                        PlayerData.instance.SetIntInternal("grimmChildLevel", 2);
-                        PlayerData.instance.SetIntInternal("flamesCollected", 3);
-                        PlayerData.instance.SetBoolInternal("grimmChildAwoken", false);
-                        PlayerData.instance.SetBoolInternal("foughtGrimm", false);
-                        PlayerData.instance.SetBoolInternal("killedGrimm", false);
+                        PlayerData.instance.SetInt("grimmChildLevel", 2);
+                        PlayerData.instance.SetInt("flamesCollected", 3);
+                        PlayerData.instance.SetBool("grimmChildAwoken", false);
+                        PlayerData.instance.SetBool("foughtGrimm", false);
+                        PlayerData.instance.SetBool("killedGrimm", false);
                     }
                     else
                     {

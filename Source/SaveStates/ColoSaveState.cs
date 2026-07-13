@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
-using System.Drawing.Text;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -11,8 +10,6 @@ using DebugMod.Hitbox;
 using GlobalEnums;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
-using IL.HutongGames.PlayMaker.Actions;
-using Modding;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;

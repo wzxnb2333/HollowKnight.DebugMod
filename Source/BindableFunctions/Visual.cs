@@ -10,7 +10,6 @@ using DebugMod.MonoBehaviours;
 using GlobalEnums;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
-using Modding;
 using Newtonsoft.Json;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -171,7 +170,7 @@ namespace DebugMod
             Console.AddLine($"{(newValue ? "Enabling" : "Disabling")} Camera Shake...");
         }
 
-        [BindableMethod(name = "Toggle Cursor", category = "Visual")]
+        [BindableMethod(name = "Toggle Cursor", category = "Mod UI")]
         public static void ToggleAlwaysShowCursor()
         {
             DebugMod.settings.ShowCursorWhileUnpaused = !DebugMod.settings.ShowCursorWhileUnpaused;
@@ -190,22 +189,13 @@ namespace DebugMod
 
         internal static void SetAlwaysShowCursor()
         {
-            On.InputHandler.OnGUI -= CursorDisplayActive;
-            On.InputHandler.OnGUI += CursorDisplayActive;
             ModHooks.CursorHook -= CursorDisplayActive;
             ModHooks.CursorHook += CursorDisplayActive;
         }
 
         internal static void UnsetAlwaysShowCursor()
         {
-            On.InputHandler.OnGUI -= CursorDisplayActive;
             ModHooks.CursorHook -= CursorDisplayActive;
-        }
-
-        private static void CursorDisplayActive(On.InputHandler.orig_OnGUI orig, InputHandler self)
-        {
-            orig(self);
-            Cursor.visible = true;
         }
 
         private static void CursorDisplayActive()

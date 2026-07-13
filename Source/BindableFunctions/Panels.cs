@@ -6,10 +6,10 @@ using System.IO;
 using System.Reflection;
 using DebugMod.Hitbox;
 using DebugMod.MonoBehaviours;
+using DebugMod.UI;
 using GlobalEnums;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
-using Modding;
 using Newtonsoft.Json;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -24,20 +24,30 @@ namespace DebugMod
         public static void ToggleAllPanels()
         {
             bool active = !(
-                DebugMod.settings.HelpPanelVisible ||
                 DebugMod.settings.InfoPanelVisible ||
                 DebugMod.settings.EnemiesPanelVisible ||
                 DebugMod.settings.TopMenuVisible ||
-                DebugMod.settings.ConsoleVisible
+                DebugMod.settings.ConsoleVisible ||
+                DebugMod.settings.SaveStatePanelVisible
                 );
 
             DebugMod.settings.InfoPanelVisible = active;
             DebugMod.settings.TopMenuVisible = active;
             DebugMod.settings.EnemiesPanelVisible = active;
             DebugMod.settings.ConsoleVisible = active;
+            DebugMod.settings.SaveStatePanelVisible = active;
             DebugMod.settings.HelpPanelVisible = active;
+            DebugMod.settings.AllUiSuppressed = !active;
+            EnemiesPanel.overlaysSuppressed = !active;
+            GUIController.AllUiSuppressed = !active;
 
-            if (DebugMod.settings.EnemiesPanelVisible)
+            if (!active && SaveStateManager.inSelectSlotState)
+            {
+                ConfirmDialog.Instance?.Hide();
+                SaveStateManager.CancelSlotSelection();
+            }
+
+            if (active && (DebugMod.settings.EnemiesPanelVisible || EnemiesPanel.hpBars || EnemiesPanel.hitboxes))
             {
                 EnemiesPanel.RefreshEnemyList();
             }
@@ -46,7 +56,15 @@ namespace DebugMod
         [BindableMethod(name = "Toggle Binds", category = "Mod UI")]
         public static void ToggleHelpPanel()
         {
-            DebugMod.settings.HelpPanelVisible = !DebugMod.settings.HelpPanelVisible;
+            if (MainPanel.Instance != null)
+            {
+                MainPanel.Instance.OpenOrToggle(MainPanel.KeybindsTab);
+            }
+            else
+            {
+                DebugMod.settings.MainPanelCurrentTab = MainPanel.KeybindsTab;
+                DebugMod.settings.TopMenuVisible = true;
+            }
         }
 
         [BindableMethod(name = "Toggle Info", category = "Mod UI")]
@@ -81,8 +99,12 @@ namespace DebugMod
         [BindableMethod(name = "Toggle SaveState Panel", category = "Mod UI")]
         public static void ToggleSaveStatesPanel()
         {
-            if (!DebugMod.settings.SaveStatePanelVisible) DebugMod.settings.SaveStatePanelVisible = true;
-            else DebugMod.settings.ClearSaveStatePanel = true;
+            DebugMod.settings.SaveStatePanelVisible = !DebugMod.settings.SaveStatePanelVisible;
+            if (!DebugMod.settings.SaveStatePanelVisible && SaveStateManager.inSelectSlotState)
+            {
+                ConfirmDialog.Instance?.Hide();
+                SaveStateManager.CancelSlotSelection();
+            }
         }
 
         // View handled in the InfoPanel classes

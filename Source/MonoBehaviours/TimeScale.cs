@@ -3,7 +3,7 @@ using System.Collections;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using Modding;
+using HarmonyLib;
 using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using MonoMod.RuntimeDetour;
@@ -13,13 +13,21 @@ namespace DebugMod.MonoBehaviours
 {
     public class TimeScale:MonoBehaviour
     {
-         public void Awake()
+        private static readonly FieldInfo TimeSlowedCount = AccessTools.Field(typeof(GameManager), "timeSlowedCount");
+        private Harmony _harmony;
+
+        public void Awake()
         {
             DebugMod.TimeScaleActive = true;
             Time.timeScale = DebugMod.CurrentTimeScale;
 
-            On.GameManager.SetTimeScale_float += GameManager_SetTimeScale_1;
-            On.QuitToMenu.Start += QuitToMenu_Start;
+            _harmony = new Harmony("io.github.themulhima.debugmod.timescale");
+            _harmony.Patch(
+                AccessTools.Method(typeof(GameManager), "SetTimeScale", new[] { typeof(float) }),
+                prefix: new HarmonyMethod(AccessTools.Method(typeof(TimeScale), nameof(GameManager_SetTimeScale))));
+            _harmony.Patch(
+                AccessTools.Method(typeof(QuitToMenu), "Start"),
+                postfix: new HarmonyMethod(AccessTools.Method(typeof(TimeScale), nameof(QuitToMenu_Start))));
 
             _coroutineHooks = new ILHook[FreezeCoroutines.Length];
 
@@ -30,7 +38,7 @@ namespace DebugMod.MonoBehaviours
             
         }
         
-         public void OnDestroy()
+        public void OnDestroy()
         {
             
             foreach (ILHook hook in _coroutineHooks)
@@ -39,8 +47,7 @@ namespace DebugMod.MonoBehaviours
             Time.timeScale = 1;
             DebugMod.CurrentTimeScale = 1f;
 
-            On.GameManager.SetTimeScale_float -= GameManager_SetTimeScale_1;
-            On.QuitToMenu.Start -= QuitToMenu_Start;
+            _harmony?.UnpatchSelf();
         }
          
          private readonly MethodInfo[] FreezeCoroutines = (
@@ -69,19 +76,24 @@ namespace DebugMod.MonoBehaviours
              cursor.Emit(OpCodes.Mul);
          }
 
-         private IEnumerator QuitToMenu_Start(On.QuitToMenu.orig_Start orig, QuitToMenu self)
-         {
-             yield return orig(self);
+        private static void QuitToMenu_Start(ref IEnumerator __result)
+        {
+            __result = ResetTimeScaleAfterQuit(__result);
+        }
 
-             TimeController.GenericTimeScale = DebugMod.CurrentTimeScale;
-         }
+        private static IEnumerator ResetTimeScaleAfterQuit(IEnumerator original)
+        {
+            while (original.MoveNext()) yield return original.Current;
+            TimeController.GenericTimeScale = DebugMod.CurrentTimeScale;
+        }
 
-         private void GameManager_SetTimeScale_1(On.GameManager.orig_SetTimeScale_float orig, GameManager self, float newTimeScale)
-         {
-             if (ReflectionHelper.GetField<GameManager, int>(self, "timeSlowedCount") > 1)
-                 newTimeScale = Math.Min(newTimeScale, TimeController.GenericTimeScale);
-            
-             TimeController.GenericTimeScale = (newTimeScale <= 0.01f ? 0f : newTimeScale) * DebugMod.CurrentTimeScale;
-         }
+        private static bool GameManager_SetTimeScale(GameManager __instance, float newTimeScale)
+        {
+            if ((int)TimeSlowedCount.GetValue(__instance) > 1)
+                newTimeScale = Math.Min(newTimeScale, TimeController.GenericTimeScale);
+
+            TimeController.GenericTimeScale = (newTimeScale <= 0.01f ? 0f : newTimeScale) * DebugMod.CurrentTimeScale;
+            return false;
+        }
     }
 }
