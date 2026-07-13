@@ -1,16 +1,14 @@
 ﻿using System;
 using System.Collections;
-using System.Drawing.Text;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Security.Claims;
 using DebugMod.Hitbox;
 using GlobalEnums;
+using HarmonyLib;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
-using Modding;
-using On;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using USceneManager = UnityEngine.SceneManagement.SceneManager;
@@ -226,6 +224,16 @@ namespace DebugMod
         //loadDuped is used by external mods
         private IEnumerator LoadStateCoro(bool loadDuped)
         {
+            if (data.savedPd == null || string.IsNullOrEmpty(data.saveScene)) yield break;
+
+            if (PanthSaveState.panthSequences.Contains(data.roomSpecificOptions) &&
+                data.saveScene != "GG_Atrium" &&
+                data.saveScene != "GG_Atrium_Roof" &&
+                !PanthSaveState.LoadPanthScene(data.roomSpecificOptions, data.specialIndex))
+            {
+                yield break;
+            }
+
             //var used to prevent saves/loads, double save/loads softlock in menderbug, double load, black screen, etc
             loadingSavestate = true;
             bool stateondeath = DebugMod.stateOnDeath;
@@ -238,12 +246,6 @@ namespace DebugMod
             System.Diagnostics.Stopwatch loadingStateTimer = new System.Diagnostics.Stopwatch();
             loadingStateTimer.Start();
 
-            //setup panth stuff since it wants to be loaded one room ahead of time
-            if (PanthSaveState.panthSequences.Contains(data.roomSpecificOptions) && (data.saveScene != "GG_Atrium") &&  (data.saveScene != "GG_Atrium_Roof"))
-            {
-                PanthSaveState.LoadPanthScene(data.roomSpecificOptions, data.specialIndex);
-            }
-
             //called here because this needs to be done here
             if (DebugMod.savestateFixes)
             {
@@ -255,14 +257,12 @@ namespace DebugMod
                 DebugMod.CurrentInvulnCoro = null;
 
                 //fixes knockback storage
-                ReflectionHelper.CallMethod(HeroController.instance, "CancelDamageRecoil");
+                AccessTools.Method(typeof(HeroController), "CancelDamageRecoil").Invoke(HeroController.instance, null);
 
                 //ends hazard respawn animation
                 var invPulse = HeroController.instance.GetComponent<InvulnerablePulse>();
                 invPulse.stopInvulnerablePulse();
             }
-
-            if (data.savedPd == null || string.IsNullOrEmpty(data.saveScene)) yield break;
 
             //remove dialogues if exists
             PlayMakerFSM.BroadcastEvent("BOX DOWN DREAM");
@@ -339,19 +339,19 @@ namespace DebugMod
 
             GameManager.instance.cameraCtrl.PositionToHero(false);
 
-            ReflectionHelper.SetField(GameManager.instance.cameraCtrl, "isGameplayScene", true);
-            ReflectionHelper.CallMethod(GameManager.instance, "UpdateUIStateFromGameState");
+            AccessTools.Field(typeof(CameraController), "isGameplayScene").SetValue(GameManager.instance.cameraCtrl, true);
+            AccessTools.Method(typeof(GameManager), "UpdateUIStateFromGameState").Invoke(GameManager.instance, null);
 
             if (loadDuped)
             {
                 yield return new WaitUntil(() => GameManager.instance.IsInSceneTransition == false);
                 for (int i = 1; i < sceneData.Length; i++)
                 {
-                    On.GameManager.UpdateSceneName += sceneData[i].UpdateSceneNameOverride;
+                    sceneData[i].BeginSceneNameOverride();
                     AsyncOperation loadop = USceneManager.LoadSceneAsync(sceneData[i].name, LoadSceneMode.Additive);
                     loadop.allowSceneActivation = true;
                     yield return loadop;
-                    On.GameManager.UpdateSceneName -= sceneData[i].UpdateSceneNameOverride;
+                    SceneWatcher.LoadedSceneInfo.EndSceneNameOverride();
                     GameManager.instance.RefreshTilemapInfo(sceneData[i].name);
                     GameManager.instance.cameraCtrl.SceneInit();
                 }
@@ -391,7 +391,7 @@ namespace DebugMod
                 DebugMod.settings.ShowHitBoxes = cs;
             }
 
-            if (!isPanthState) ReflectionHelper.CallMethod(HeroController.instance, "FinishedEnteringScene", true, false);
+            if (!isPanthState) AccessTools.Method(typeof(HeroController), "FinishedEnteringScene").Invoke(HeroController.instance, new object[] { true, false });
 
             if (data.roomSpecificOptions != "0" && data.roomSpecificOptions != null)
             {

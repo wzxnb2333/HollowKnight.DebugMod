@@ -9,7 +9,6 @@ using DebugMod.MonoBehaviours;
 using GlobalEnums;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
-using Modding;
 using Newtonsoft.Json;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -59,25 +58,25 @@ namespace DebugMod
         [BindableMethod(name = "Respawn NK Grimm", category = "Bosses")]
         public static void ToggleNKGrimm()
         {
-            if (PlayerData.instance.GetBoolInternal("killedNightmareGrimm") || PlayerData.instance.GetBoolInternal("destroyedNightmareLantern"))
+            if (PlayerData.instance.GetBool("killedNightmareGrimm") || PlayerData.instance.GetBool("destroyedNightmareLantern"))
             {
-                PlayerData.instance.SetBoolInternal("troupeInTown", true);
-                PlayerData.instance.SetBoolInternal("killedNightmareGrimm", false);
-                PlayerData.instance.SetBoolInternal("destroyedNightmareLantern", false);
-                PlayerData.instance.SetIntInternal("grimmChildLevel", 3);
-                PlayerData.instance.SetIntInternal("flamesCollected", 3);
-                PlayerData.instance.SetBoolInternal("grimmchildAwoken", false);
-                PlayerData.instance.SetBoolInternal("metGrimm", true);
-                PlayerData.instance.SetBoolInternal("foughtGrimm", true);
-                PlayerData.instance.SetBoolInternal("killedGrimm", true);
+                PlayerData.instance.SetBool("troupeInTown", true);
+                PlayerData.instance.SetBool("killedNightmareGrimm", false);
+                PlayerData.instance.SetBool("destroyedNightmareLantern", false);
+                PlayerData.instance.SetInt("grimmChildLevel", 3);
+                PlayerData.instance.SetInt("flamesCollected", 3);
+                PlayerData.instance.SetBool("grimmchildAwoken", false);
+                PlayerData.instance.SetBool("metGrimm", true);
+                PlayerData.instance.SetBool("foughtGrimm", true);
+                PlayerData.instance.SetBool("killedGrimm", true);
             }
             else
             {
-                PlayerData.instance.SetBoolInternal("troupeInTown", false);
-                PlayerData.instance.SetBoolInternal("killedNightmareGrimm", true);
+                PlayerData.instance.SetBool("troupeInTown", false);
+                PlayerData.instance.SetBool("killedNightmareGrimm", true);
             }
 
-            Console.AddLine("Set Nightmare King Grimm killed: " + PlayerData.instance.GetBoolInternal("killedNightmareGrimm"));
+            Console.AddLine("Set Nightmare King Grimm killed: " + PlayerData.instance.GetBool("killedNightmareGrimm"));
         }
     }
 }

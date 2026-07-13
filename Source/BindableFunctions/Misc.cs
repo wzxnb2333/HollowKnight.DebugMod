@@ -9,16 +9,16 @@ using DebugMod.MonoBehaviours;
 using GlobalEnums;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
-using Modding;
+using HarmonyLib;
 using Newtonsoft.Json;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using USceneManager = UnityEngine.SceneManagement.SceneManager;
-using Modding.Utils;
 using System.ComponentModel;
 
 namespace DebugMod
 {
+    [HarmonyPatch]
     public static partial class BindableFunctions
     {
         private static readonly FieldInfo TimeSlowed = typeof(GameManager).GetField("timeSlowed", BindingFlags.Public | BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Static);
@@ -155,51 +155,52 @@ namespace DebugMod
         public static void ClearWhiteScreen()
         {
             //fix white screen 
-            PlayMakerFSM wakeFSM = HeroController.instance.gameObject.LocateMyFSM("Dream Return");
+            PlayMakerFSM wakeFSM = FSMUtility.LocateFSM(HeroController.instance.gameObject, "Dream Return");
             wakeFSM.SetState("GET UP");
             wakeFSM.SendEvent("FINISHED");
-            GameObject.Find("Blanker White").LocateMyFSM("Blanker Control").SendEvent("FADE OUT");
+            FSMUtility.LocateFSM(GameObject.Find("Blanker White"), "Blanker Control").SendEvent("FADE OUT");
             HeroController.instance.EnableRenderer();
         }
 
-        internal static Action ClearSceneDataHook;
+        private static string saveLevelStateAction;
 
         [BindableMethod(name = "Refresh Scene Data", category = "Misc")]
         public static void HookResetCurrentScene()
         {
-            string scene = GameManager.instance.sceneName;
+            saveLevelStateAction = GameManager.instance.sceneName;
             Console.AddLine("Clearing scene data from this scene, re-enter scene or warp");
-            ClearSceneDataHook?.Invoke();
-            On.GameManager.SaveLevelState += GameManager_SaveLevelState;
-            ClearSceneDataHook = () => On.GameManager.SaveLevelState -= GameManager_SaveLevelState;
-
-            void GameManager_SaveLevelState(On.GameManager.orig_SaveLevelState orig, GameManager self)
-            {
-                orig(self);
-                SceneData.instance.persistentBoolItems =
-                    SceneData.instance.persistentBoolItems.Where(x => x.sceneName != scene).ToList();
-                SceneData.instance.persistentIntItems =
-                    SceneData.instance.persistentIntItems.Where(x => x.sceneName != scene).ToList();
-                SceneData.instance.geoRocks = SceneData.instance.geoRocks.Where(x => x.sceneName != scene).ToList();
-
-                On.GameManager.SaveLevelState -= GameManager_SaveLevelState;
-                ClearSceneDataHook = null;
-            }
         }
 
         [BindableMethod(name = "Block Scene Data Changes", category = "Misc")]
         public static void HookBlockCurrentSceneChanges()
         {
             Console.AddLine("Scene data changes made since entering this scene will not be saved");
-            ClearSceneDataHook?.Invoke();
-            On.GameManager.SaveLevelState += GameManager_BlockLevelChanges;
-            ClearSceneDataHook = () => On.GameManager.SaveLevelState -= GameManager_BlockLevelChanges;
+            saveLevelStateAction = "block";
+        }
 
-            void GameManager_BlockLevelChanges(On.GameManager.orig_SaveLevelState orig, GameManager self)
-            {
-                On.GameManager.SaveLevelState -= GameManager_BlockLevelChanges;
-                ClearSceneDataHook = null;
-            }
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(GameManager), nameof(GameManager.SaveLevelState))]
+        private static bool GameManager_SaveLevelState_Prefix()
+        {
+            if (saveLevelStateAction != "block") return true;
+
+            saveLevelStateAction = null;
+            return false;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(GameManager), nameof(GameManager.SaveLevelState))]
+        private static void GameManager_SaveLevelState_Postfix()
+        {
+            if (saveLevelStateAction == null || saveLevelStateAction == "block") return;
+
+            string scene = saveLevelStateAction;
+            SceneData.instance.persistentBoolItems =
+                SceneData.instance.persistentBoolItems.Where(x => x.sceneName != scene).ToList();
+            SceneData.instance.persistentIntItems =
+                SceneData.instance.persistentIntItems.Where(x => x.sceneName != scene).ToList();
+            SceneData.instance.geoRocks = SceneData.instance.geoRocks.Where(x => x.sceneName != scene).ToList();
+            saveLevelStateAction = null;
         }
 
         [BindableMethod(name = "Recover Shade", category = "Misc")]

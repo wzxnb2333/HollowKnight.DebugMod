@@ -7,15 +7,14 @@ using UnityEngine;
 
 namespace DebugMod
 {
-    //Empty class required for DebugMod class definition
-    public class SaveSettings {}
+    public enum UiLanguageMode
+    {
+        English,
+        SimplifiedChinese,
+        FollowGame
+    }
 
     [Serializable]
-    public class KeyBinds
-    {
-        public Dictionary<string, string> binds_to_file = new Dictionary<string, string>();
-    }
-    
     public class GlobalSettings
     {
         //Save members
@@ -37,8 +36,17 @@ namespace DebugMod
         public string CurrentInfoPanelName = "";
 
         public bool SaveStatePanelVisible = true;
+
+        public bool SaveStatePanelExpanded = false;
         
         public bool TopMenuVisible = true;
+
+        public bool AllUiSuppressed = false;
+
+        [JsonConverter(typeof(StringEnumConverter))]
+        public UiLanguageMode UiLanguage = UiLanguageMode.English;
+
+        public string MainPanelCurrentTab = "Gameplay";
 
         public bool FirstRun = true;
 

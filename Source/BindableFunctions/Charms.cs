@@ -9,7 +9,6 @@ using DebugMod.MonoBehaviours;
 using GlobalEnums;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
-using Modding;
 using Newtonsoft.Json;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -34,7 +33,7 @@ namespace DebugMod
         {
             for (int i = 1; i <= 40; i++)
             {
-                PlayerData.instance.SetBoolInternal("gotCharm_" + i, true);
+                PlayerData.instance.SetBool("gotCharm_" + i, true);
             }
 
             PlayerData.instance.charmSlots = 10;
@@ -75,8 +74,8 @@ namespace DebugMod
         {
             for (int i = 1; i <= 40; i++)
             {
-                PlayerData.instance.SetBoolInternal("gotCharm_" + i, false);
-                PlayerData.instance.SetBoolInternal("equippedCharm_" + i, false);
+                PlayerData.instance.SetBool("gotCharm_" + i, false);
+                PlayerData.instance.SetBool("equippedCharm_" + i, false);
             }
 
             PlayerData.instance.charmSlots = 3;

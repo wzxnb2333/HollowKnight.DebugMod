@@ -6,9 +6,10 @@ using System.Reflection;
 using System.Collections;
 using System.Linq;
 using System.Security.Cryptography;
-using System.Text;
-using Modding;
-using MonoMod.ModInterop;
+using BepInEx;
+using DebugMod.UI;
+using HarmonyLib;
+using Newtonsoft.Json;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using GlobalEnums;
@@ -16,13 +17,17 @@ using JetBrains.Annotations;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
-using System.Security.Policy;
 
 namespace DebugMod
 {
-    public class DebugMod : Mod, IGlobalSettings<GlobalSettings>, ILocalSettings<SaveSettings>, ICustomMenuMod
+    [BepInPlugin(PluginId, PluginName, PluginVersion)]
+    public class DebugMod : BaseUnityPlugin
     {
-        public override string GetVersion()
+        public const string PluginId = "io.github.themulhima.debugmod";
+        public const string PluginName = "DebugMod";
+        public const string PluginVersion = "1.4.10.5";
+
+        public string GetVersion()
         {
             Assembly asm = typeof(DebugMod).Assembly;
             string ver = asm.GetName().Version.ToString();
@@ -66,21 +71,15 @@ namespace DebugMod
         internal static DebugMod instance;
 
         //internal static int NailDamage;
-        
+
         public static GlobalSettings settings { get; set; } = new GlobalSettings();
-        public void OnLoadGlobal(GlobalSettings s)
-        {
-            DebugMod.settings = s;
-            if (settings.binds is null)
-            {
-                settings.binds = new();
-                DebugMod.ResetKeyBinds();
-            }
-        }
-        public GlobalSettings OnSaveGlobal() => DebugMod.settings;
-        public SaveSettings LocalSaveData { get; set; } = new SaveSettings();
-        public void OnLoadLocal(SaveSettings s) => this.LocalSaveData = s;
-        public SaveSettings OnSaveLocal() => this.LocalSaveData;
+        internal static readonly string SettingsPath = Path.Combine(Application.persistentDataPath, "DebugModData", "Settings.json");
+
+        private Harmony _harmony;
+        private bool _initialized;
+        private bool _uiInitialized;
+        private GameObject _uiObject;
+        private GUIController _uiController;
 
         private static float _loadTime;
         private static float _unloadTime;
@@ -115,8 +114,13 @@ namespace DebugMod
         static int alphaStart;
         static int alphaEnd;
         
-        public override void Initialize()
+        private void Awake()
         {
+            if (_initialized) return;
+
+            _initialized = true;
+            instance = this;
+            LoadSettings();
             instance.Log("Initializing");
 
             float startTime = Time.realtimeSinceStartup;
@@ -140,44 +144,33 @@ namespace DebugMod
             
             instance.Log("Done! Time taken: " + (Time.realtimeSinceStartup - startTime) + "s. Found " + bindMethods.Count + " methods");
 
-            if (settings.FirstRun)
+            if (settings.FirstRun || settings.binds == null)
             {
                 instance.Log("First run detected, setting default binds");
 
                 settings.FirstRun = false;
+                settings.binds = new();
                 ResetKeyBinds();
             }
+
+            if (settings.binds.TryGetValue("Toggle All UI", out KeyCode toggleKey) &&
+                settings.binds.TryGetValue("Toggle Info", out KeyCode infoKey) &&
+                toggleKey == KeyCode.F1 && infoKey == KeyCode.F2)
+            {
+                settings.binds["Toggle All UI"] = KeyCode.F2;
+                settings.binds["Toggle Info"] = KeyCode.F1;
+            }
+
+            MigrateBind("Toggle Menu", "Toggle Top Menu");
+            MigrateBind("Full/Min Info Switch", "Info Panel Switch");
 
             if (!Directory.Exists(settings.ModBaseDirectory)) 
             {
                 Directory.CreateDirectory(settings.ModBaseDirectory);
             }
 
-            if (settings.NumPadForSaveStates)
-            {
-                alphaStart = (int)KeyCode.Keypad0;
-                alphaEnd = (int)KeyCode.Keypad9;
-            }
-            else
-            {
-                alphaStart = (int)KeyCode.Alpha0;
-                alphaEnd = (int)KeyCode.Alpha9;
-            }
-
-            int alphaInt = 0;
-            alphaKeyDict.Clear();
-                
-            for (int i = alphaStart; i <= alphaEnd; i++)
-            {
-                KeyCode tmpKeyCode = (KeyCode)i;
-                alphaKeyDict.Add(tmpKeyCode, alphaInt++);
-            }
+            RebuildSaveSlotKeys();
             
-            
-            UnityEngine.SceneManagement.SceneManager.activeSceneChanged += LevelActivated;
-            GameObject UIObj = new GameObject();
-            UIObj.AddComponent<GUIController>();
-            Object.DontDestroyOnLoad(UIObj);
             
             saveStateManager = new SaveStateManager();
             ModHooks.AfterSavegameLoadHook += LoadCharacter;
@@ -187,51 +180,36 @@ namespace DebugMod
             ModHooks.NewGameHook += NewCharacter;
             ModHooks.BeforeSceneLoadHook += OnLevelUnload;
             ModHooks.TakeHealthHook += PlayerDamaged;
-            ModHooks.ApplicationQuitHook += SaveSettings;
+            ModHooks.FinishedLoadingModsHook += InitializeUi;
 
-            //hooks needed for savestate fixes
-            On.HeroController.HazardRespawn += OnHazardRespawn;
-            On.HeroController.Invulnerable += OnInvulnerable;
+            UnityEngine.SceneManagement.SceneManager.activeSceneChanged += LevelActivated;
+            _harmony = new Harmony(PluginId);
+            _harmony.PatchAll(typeof(DebugMod).Assembly);
 
             if (settings.ShowCursorWhileUnpaused)
             {
                 BindableFunctions.SetAlwaysShowCursor();
             }
 
-            BossHandler.PopulateBossLists();
-            GUIController.Instance.BuildMenus();
-            SceneWatcher.Init();
-
             KeyBindLock = false;
             TimeScaleActive = false;
 
+        }
 
+        private void InitializeUi()
+        {
+            if (_uiInitialized) return;
+
+            _uiObject = new GameObject("DebugMod GUI");
+            _uiController = _uiObject.AddComponent<GUIController>();
+            Object.DontDestroyOnLoad(_uiObject);
+
+            BossHandler.PopulateBossLists();
+            _uiController.BuildMenus();
             Console.AddLine("New session started " + DateTime.Now);
-        }
-
-        public override void Initialize(Dictionary<string, Dictionary<string, GameObject>> preloadedObjects)
-        {
-            Panth1Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (1)"];
-            Panth2Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (2)"];
-            Panth3Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (3)"];
-            Panth4Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (4)"];
-            Panth5Prefab = preloadedObjects["GG_Atrium_Roof"]["GG_Final_Challenge_Door"];
-            Object.DontDestroyOnLoad(Panth1Prefab);
-            Object.DontDestroyOnLoad(Panth2Prefab);
-            Object.DontDestroyOnLoad(Panth3Prefab);
-            Object.DontDestroyOnLoad(Panth4Prefab);
-            Object.DontDestroyOnLoad(Panth5Prefab);
-            base.Initialize(preloadedObjects);
-        }
-
-        public DebugMod()
-        {
-            instance = this;
-            // Register exports early so other mods can use them when initializing
-            typeof(DebugExport).ModInterop();
-
-            // idk
+            SceneWatcher.Init();
             DoTrollMenu();
+            _uiInitialized = true;
         }
 
         #region Troll Menu
@@ -244,51 +222,47 @@ namespace DebugMod
             if (chooser != 1) return;
             GameObject DebugEasterEgg = new GameObject("DebugEasterEgg");
             Object.DontDestroyOnLoad(DebugEasterEgg);
-
-            On.SetVersionNumber.Start += ChangeVersionNumber;
-            On.MenuStyleTitle.SetTitle += FixMenuTitle;
         }
 
-        private void FixMenuTitle(On.MenuStyleTitle.orig_SetTitle orig, MenuStyleTitle self, int index)
+        [HarmonyPatch(typeof(MenuStyleTitle), nameof(MenuStyleTitle.SetTitle))]
+        [HarmonyPrefix]
+        private static bool FixMenuTitle(MenuStyleTitle __instance, int index)
         {
-            if (GameObject.Find("DebugEasterEgg") == null) orig(self, index);
-            else if (OpenedSave) orig(self, index);
+            if (GameObject.Find("DebugEasterEgg") == null || OpenedSave) return true;
 
-            else
+            instance.Log("Running");
+            MenuStyleTitle.TitleSpriteCollection spriteCollection =
+                index < 0 || index >= __instance.TitleSprites.Length
+                    ? __instance.DefaultTitleSprite
+                    : __instance.TitleSprites[index];
+
+            Texture2D realTitleTexture = new Texture2D(1, 1);
+            using (Stream stream = Assembly.GetExecutingAssembly()
+                .GetManifestResourceStream("DebugMod.Images.SilkNever.png"))
             {
-                Log("Running");
-                MenuStyleTitle.TitleSpriteCollection spriteCollection =
-                    index < 0 || index >= self.TitleSprites.Length
-                        ? self.DefaultTitleSprite
-                        : self.TitleSprites[index];
-
-                Texture2D RealTitle_texture = new Texture2D(1, 1);
-                using (Stream stream = Assembly.GetExecutingAssembly()
-                    .GetManifestResourceStream("DebugMod.Images.SilkNever.png"))
-                {
-                    byte[] bytes = new byte[stream.Length];
-                    stream.Read(bytes, 0, bytes.Length);
-                    RealTitle_texture.LoadImage(bytes, false);
-                    RealTitle_texture.name = "SilkNever";
-                }
-
-                var RealTitle = Sprite.Create(RealTitle_texture,
-                    new Rect(0, 0, RealTitle_texture.width, RealTitle_texture.height),
-                    new Vector2(0.5f, 0.5f), spriteCollection.Default.pixelsPerUnit, 0, SpriteMeshType.FullRect);
-
-                self.Title.sprite = RealTitle;
+                byte[] bytes = new byte[stream.Length];
+                stream.Read(bytes, 0, bytes.Length);
+                realTitleTexture.LoadImage(bytes, false);
+                realTitleTexture.name = "SilkNever";
             }
+
+            __instance.Title.sprite = Sprite.Create(realTitleTexture,
+                new Rect(0, 0, realTitleTexture.width, realTitleTexture.height),
+                new Vector2(0.5f, 0.5f), spriteCollection.Default.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            return false;
         }
 
-        private void ChangeVersionNumber(On.SetVersionNumber.orig_Start orig, SetVersionNumber self)
+        [HarmonyPatch(typeof(SetVersionNumber), "Start")]
+        [HarmonyPostfix]
+        private static void ChangeVersionNumber(SetVersionNumber __instance)
         {
-            Text textUi = ReflectionHelper.GetField<SetVersionNumber, Text>(self, "textUi");
+            if (GameObject.Find("DebugEasterEgg") == null) return;
 
-            if (!(textUi != null)) return;
-            
-            string VersionNumber = OpenedSave ? Constants.GAME_VERSION : "1.2.2.1";
-            StringBuilder stringBuilder = new StringBuilder(VersionNumber);
-            textUi.text = stringBuilder.ToString();
+            Text textUi = AccessTools.Field(typeof(SetVersionNumber), "textUi").GetValue(__instance) as Text;
+
+            if (textUi == null) return;
+
+            textUi.text = OpenedSave ? Constants.GAME_VERSION : "1.2.2.1";
         }
 
         #endregion
@@ -298,11 +272,11 @@ namespace DebugMod
         {
             settings.binds.Clear();
 
-            settings.binds.Add("Toggle All UI", KeyCode.F1);
-            settings.binds.Add("Toggle Info", KeyCode.F2);
-            settings.binds.Add("Toggle Menu", KeyCode.F3);
+            settings.binds.Add("Toggle All UI", KeyCode.F2);
+            settings.binds.Add("Toggle Info", KeyCode.F1);
+            settings.binds.Add("Toggle Top Menu", KeyCode.F3);
             settings.binds.Add("Toggle Console", KeyCode.F4);
-            settings.binds.Add("Full/Min Info Switch", KeyCode.F6);
+            settings.binds.Add("Info Panel Switch", KeyCode.F6);
             settings.binds.Add("Force Camera Follow", KeyCode.F8);
             settings.binds.Add("Toggle Enemy Panel", KeyCode.F9);
             settings.binds.Add("Toggle Binds", KeyCode.BackQuote);
@@ -314,23 +288,70 @@ namespace DebugMod
             settings.binds.Add("Zoom Out", KeyCode.PageDown);
         }
 
-        private void SaveSettings()
+        internal static void SetNumPadForSaveStates(bool enabled)
         {
-            SaveGlobalSettings();
-            instance.Log("Saved");
+            settings.NumPadForSaveStates = enabled;
+            RebuildSaveSlotKeys();
+            instance?.SaveSettings();
         }
 
-        //preloading required for pantheon savestates
-        public override List<(string, string)> GetPreloadNames()
+        private static void RebuildSaveSlotKeys()
         {
-            return new List<(string, string)>
+            alphaStart = (int)(settings.NumPadForSaveStates ? KeyCode.Keypad0 : KeyCode.Alpha0);
+            alphaEnd = (int)(settings.NumPadForSaveStates ? KeyCode.Keypad9 : KeyCode.Alpha9);
+            alphaKeyDict.Clear();
+
+            int slot = 0;
+            for (int key = alphaStart; key <= alphaEnd; key++)
             {
-                ("GG_Atrium", "GG_Challenge_Door (1)"),
-                ("GG_Atrium", "GG_Challenge_Door (2)"),
-                ("GG_Atrium", "GG_Challenge_Door (3)"),
-                ("GG_Atrium", "GG_Challenge_Door (4)"),
-                ("GG_Atrium_Roof", "GG_Final_Challenge_Door"),
-        };
+                alphaKeyDict[(KeyCode)key] = slot++;
+            }
+        }
+
+        private static void MigrateBind(string oldName, string newName)
+        {
+            if (!settings.binds.TryGetValue(oldName, out KeyCode key)) return;
+            if (!settings.binds.ContainsKey(newName)) settings.binds[newName] = key;
+            settings.binds.Remove(oldName);
+        }
+
+        private void LoadSettings()
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath));
+                if (!File.Exists(SettingsPath)) return;
+
+                settings = JsonConvert.DeserializeObject<GlobalSettings>(File.ReadAllText(SettingsPath)) ?? new GlobalSettings();
+                settings.binds ??= new Dictionary<string, KeyCode>();
+                if (string.IsNullOrWhiteSpace(settings.MainPanelCurrentTab) ||
+                    (settings.MainPanelCurrentTab != MainPanel.GameplayTab &&
+                     settings.MainPanelCurrentTab != MainPanel.ItemsTab &&
+                     settings.MainPanelCurrentTab != MainPanel.KeybindsTab))
+                {
+                    settings.MainPanelCurrentTab = MainPanel.GameplayTab;
+                }
+                instance.Log("Loaded settings");
+            }
+            catch (Exception exception)
+            {
+                settings = new GlobalSettings();
+                instance.LogError("Unable to load settings: " + exception);
+            }
+        }
+
+        private void SaveSettings()
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath));
+                File.WriteAllText(SettingsPath, JsonConvert.SerializeObject(settings, Formatting.Indented));
+                instance.Log("Saved settings");
+            }
+            catch (Exception exception)
+            {
+                instance.LogError("Unable to save settings: " + exception);
+            }
         }
 
         private int PlayerDamaged(int damageAmount)
@@ -347,16 +368,18 @@ namespace DebugMod
         }
 
         //save coros so they can be forcibly stopped
-        public static IEnumerator OnHazardRespawn(On.HeroController.orig_HazardRespawn orig, HeroController self)
+        [HarmonyPatch(typeof(HeroController), nameof(HeroController.HazardRespawn))]
+        [HarmonyPostfix]
+        private static void OnHazardRespawn(IEnumerator __result)
         {
-            CurrentHazardCoro = orig(self);
-            return CurrentHazardCoro;
+            CurrentHazardCoro = __result;
         }
 
-        public static IEnumerator OnInvulnerable(On.HeroController.orig_Invulnerable orig, HeroController self, float duration)
+        [HarmonyPatch(typeof(HeroController), "Invulnerable")]
+        [HarmonyPostfix]
+        private static void OnInvulnerable(IEnumerator __result)
         {
-            CurrentInvulnCoro = orig(self, duration);
-            return CurrentInvulnCoro;
+            CurrentInvulnCoro = __result;
         }
         private void NewCharacter() => LoadCharacter(null);
 
@@ -383,6 +406,18 @@ namespace DebugMod
         private void LevelActivated(Scene sceneFrom, Scene sceneTo)
         {
             string sceneName = sceneTo.name;
+
+            if (sceneName == "GG_Atrium")
+            {
+                CachePantheonPrefab(ref Panth1Prefab, "GG_Challenge_Door (1)");
+                CachePantheonPrefab(ref Panth2Prefab, "GG_Challenge_Door (2)");
+                CachePantheonPrefab(ref Panth3Prefab, "GG_Challenge_Door (3)");
+                CachePantheonPrefab(ref Panth4Prefab, "GG_Challenge_Door (4)");
+            }
+            else if (sceneName == "GG_Atrium_Roof")
+            {
+                CachePantheonPrefab(ref Panth5Prefab, "GG_Final_Challenge_Door");
+            }
             
             if (_loadingChar)
             {
@@ -393,7 +428,7 @@ namespace DebugMod
                 _loadingChar = false;
             }
 
-            if (GM.IsGameplayScene())
+            if (_uiInitialized && GM.IsGameplayScene())
             {
                 _loadTime = Time.realtimeSinceStartup;
                 Console.AddLine("New scene loaded: " + sceneName);
@@ -402,6 +437,19 @@ namespace DebugMod
                 BossHandler.LookForBoss(sceneName);
                 MethodHelpers.VisualMaskHelper.OnSceneChange(sceneTo);
             }
+        }
+
+        private static void CachePantheonPrefab(ref GameObject prefab, string objectName)
+        {
+            if (prefab != null) return;
+
+            GameObject source = GameObject.Find(objectName);
+            if (source == null) return;
+
+            prefab = Object.Instantiate(source);
+            prefab.transform.SetParent(null);
+            prefab.SetActive(false);
+            Object.DontDestroyOnLoad(prefab);
         }
 
         private string OnLevelUnload(string toScene)
@@ -448,12 +496,6 @@ namespace DebugMod
         }
 
         /// <summary>
-        /// Adds a menu to the top menu, with the provided name and button list.
-        /// </summary>
-        [PublicAPI]
-        public static void AddTopMenuContent(string MenuName, List<TopMenuButton> ButtonList) => TopMenu.AddTopMenuContent(MenuName, ButtonList);
-        
-        /// <summary>
         /// Add all public static methods on a type to the keybinds list. Methods must be decorated with the BindableMethod attribute.
         /// </summary>
         [PublicAPI]
@@ -492,11 +534,43 @@ namespace DebugMod
             AdditionalBindMethods.Add(name, (category, allowLock, method));
         }
 
+        internal static void SetUiLanguage(UiLanguageMode mode)
+        {
+            if (settings.UiLanguage == mode) return;
+            settings.UiLanguage = mode;
+            instance?.SaveSettings();
+            GUIController.Instance?.RebuildMenus();
+        }
 
-        public MenuScreen GetMenuScreen(MenuScreen modListMenu, ModToggleDelegates? toggleDelegates) =>
-            ModMenu.CreateMenuScreen(modListMenu).Build();
+        public void Log(object message) => Logger.LogInfo(message);
 
-        public bool ToggleButtonInsideMenu => false;
+        public void LogDebug(object message) => Logger.LogDebug(message);
+
+        public void LogWarn(object message) => Logger.LogWarning(message);
+
+        public void LogError(object message) => Logger.LogError(message);
+
+        private void OnDestroy()
+        {
+            if (!_initialized) return;
+
+            SaveSettings();
+            UnityEngine.SceneManagement.SceneManager.activeSceneChanged -= LevelActivated;
+            ModHooks.AfterSavegameLoadHook -= LoadCharacter;
+            ModHooks.NewGameHook -= NewCharacter;
+            ModHooks.BeforeSceneLoadHook -= OnLevelUnload;
+            ModHooks.TakeHealthHook -= PlayerDamaged;
+            ModHooks.FinishedLoadingModsHook -= InitializeUi;
+            SceneWatcher.Dispose();
+            GUIController.ReleaseInstance(_uiController);
+            _uiController?.DestroyMenus();
+            if (_uiObject != null) Object.Destroy(_uiObject);
+            _harmony?.UnpatchSelf();
+            _uiController = null;
+            _uiObject = null;
+            _uiInitialized = false;
+            _initialized = false;
+        }
     }
 
 
