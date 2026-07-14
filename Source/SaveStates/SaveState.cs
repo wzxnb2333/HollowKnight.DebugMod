@@ -226,6 +226,12 @@ namespace DebugMod
         //loadDuped is used by external mods
         private IEnumerator LoadStateCoro(bool loadDuped)
         {
+            if (data.savedPd == null || string.IsNullOrEmpty(data.saveScene))
+            {
+                Console.AddLine("No savestate data is available to load");
+                yield break;
+            }
+
             //var used to prevent saves/loads, double save/loads softlock in menderbug, double load, black screen, etc
             loadingSavestate = true;
             bool stateondeath = DebugMod.stateOnDeath;
@@ -261,8 +267,6 @@ namespace DebugMod
                 var invPulse = HeroController.instance.GetComponent<InvulnerablePulse>();
                 invPulse.stopInvulnerablePulse();
             }
-
-            if (data.savedPd == null || string.IsNullOrEmpty(data.saveScene)) yield break;
 
             //remove dialogues if exists
             PlayMakerFSM.BroadcastEvent("BOX DOWN DREAM");

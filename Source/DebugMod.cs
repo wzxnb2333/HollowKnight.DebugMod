@@ -34,7 +34,7 @@ namespace DebugMod
 
             string hash = BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
 
-            return $"{ver}-{hash.Substring(0, 6)}";
+            return $"{ver}-legacy-1.5.78-{hash.Substring(0, 6)}";
         }
 
         private static GameManager _gm;
@@ -70,7 +70,7 @@ namespace DebugMod
         public static GlobalSettings settings { get; set; } = new GlobalSettings();
         public void OnLoadGlobal(GlobalSettings s)
         {
-            DebugMod.settings = s;
+            DebugMod.settings = s ?? new GlobalSettings();
             if (settings.binds is null)
             {
                 settings.binds = new();
@@ -109,6 +109,7 @@ namespace DebugMod
 
         internal static Dictionary<string, (string category, bool allowLock, Action method)> bindMethods = new();
         internal static Dictionary<string, (string category, bool allowLock, Action method)> AdditionalBindMethods = new();
+        internal static readonly Dictionary<string, List<TopMenuButton>> AdditionalTopMenuContent = new();
 
         internal static Dictionary<KeyCode, int> alphaKeyDict = new Dictionary<KeyCode, int>();
 
@@ -140,38 +141,32 @@ namespace DebugMod
             
             instance.Log("Done! Time taken: " + (Time.realtimeSinceStartup - startTime) + "s. Found " + bindMethods.Count + " methods");
 
-            if (settings.FirstRun)
+            if (settings.FirstRun || settings.binds == null)
             {
                 instance.Log("First run detected, setting default binds");
 
                 settings.FirstRun = false;
+                settings.binds = new();
                 ResetKeyBinds();
             }
+
+            if (settings.binds.TryGetValue("Toggle All UI", out KeyCode toggleKey) &&
+                settings.binds.TryGetValue("Toggle Info", out KeyCode infoKey) &&
+                toggleKey == KeyCode.F1 && infoKey == KeyCode.F2)
+            {
+                settings.binds["Toggle All UI"] = KeyCode.F2;
+                settings.binds["Toggle Info"] = KeyCode.F1;
+            }
+
+            MigrateBind("Toggle Menu", "Toggle Top Menu");
+            MigrateBind("Full/Min Info Switch", "Info Panel Switch");
 
             if (!Directory.Exists(settings.ModBaseDirectory)) 
             {
                 Directory.CreateDirectory(settings.ModBaseDirectory);
             }
 
-            if (settings.NumPadForSaveStates)
-            {
-                alphaStart = (int)KeyCode.Keypad0;
-                alphaEnd = (int)KeyCode.Keypad9;
-            }
-            else
-            {
-                alphaStart = (int)KeyCode.Alpha0;
-                alphaEnd = (int)KeyCode.Alpha9;
-            }
-
-            int alphaInt = 0;
-            alphaKeyDict.Clear();
-                
-            for (int i = alphaStart; i <= alphaEnd; i++)
-            {
-                KeyCode tmpKeyCode = (KeyCode)i;
-                alphaKeyDict.Add(tmpKeyCode, alphaInt++);
-            }
+            RebuildSaveSlotKeys();
             
             
             UnityEngine.SceneManagement.SceneManager.activeSceneChanged += LevelActivated;
@@ -298,11 +293,11 @@ namespace DebugMod
         {
             settings.binds.Clear();
 
-            settings.binds.Add("Toggle All UI", KeyCode.F1);
-            settings.binds.Add("Toggle Info", KeyCode.F2);
-            settings.binds.Add("Toggle Menu", KeyCode.F3);
+            settings.binds.Add("Toggle All UI", KeyCode.F2);
+            settings.binds.Add("Toggle Info", KeyCode.F1);
+            settings.binds.Add("Toggle Top Menu", KeyCode.F3);
             settings.binds.Add("Toggle Console", KeyCode.F4);
-            settings.binds.Add("Full/Min Info Switch", KeyCode.F6);
+            settings.binds.Add("Info Panel Switch", KeyCode.F6);
             settings.binds.Add("Force Camera Follow", KeyCode.F8);
             settings.binds.Add("Toggle Enemy Panel", KeyCode.F9);
             settings.binds.Add("Toggle Binds", KeyCode.BackQuote);
@@ -312,6 +307,33 @@ namespace DebugMod
             settings.binds.Add("Decrease Timescale", KeyCode.KeypadMinus);
             settings.binds.Add("Zoom In", KeyCode.PageUp);
             settings.binds.Add("Zoom Out", KeyCode.PageDown);
+        }
+
+        internal static void SetNumPadForSaveStates(bool enabled)
+        {
+            settings.NumPadForSaveStates = enabled;
+            RebuildSaveSlotKeys();
+            instance?.SaveSettings();
+        }
+
+        private static void RebuildSaveSlotKeys()
+        {
+            alphaStart = (int)(settings.NumPadForSaveStates ? KeyCode.Keypad0 : KeyCode.Alpha0);
+            alphaEnd = (int)(settings.NumPadForSaveStates ? KeyCode.Keypad9 : KeyCode.Alpha9);
+            alphaKeyDict.Clear();
+
+            int slot = 0;
+            for (int key = alphaStart; key <= alphaEnd; key++)
+            {
+                alphaKeyDict[(KeyCode)key] = slot++;
+            }
+        }
+
+        private static void MigrateBind(string oldName, string newName)
+        {
+            if (!settings.binds.TryGetValue(oldName, out KeyCode key)) return;
+            if (!settings.binds.ContainsKey(newName)) settings.binds[newName] = key;
+            settings.binds.Remove(oldName);
         }
 
         private void SaveSettings()
@@ -451,7 +473,19 @@ namespace DebugMod
         /// Adds a menu to the top menu, with the provided name and button list.
         /// </summary>
         [PublicAPI]
-        public static void AddTopMenuContent(string MenuName, List<TopMenuButton> ButtonList) => TopMenu.AddTopMenuContent(MenuName, ButtonList);
+        public static void AddTopMenuContent(string MenuName, List<TopMenuButton> ButtonList)
+        {
+            if (string.IsNullOrWhiteSpace(MenuName)) throw new ArgumentException("Menu name is required", nameof(MenuName));
+            if (ButtonList == null) throw new ArgumentNullException(nameof(ButtonList));
+
+            if (!AdditionalTopMenuContent.TryGetValue(MenuName, out List<TopMenuButton> buttons))
+            {
+                buttons = new List<TopMenuButton>();
+                AdditionalTopMenuContent.Add(MenuName, buttons);
+            }
+            buttons.AddRange(ButtonList);
+            GUIController.RequestMenuRebuild();
+        }
         
         /// <summary>
         /// Add all public static methods on a type to the keybinds list. Methods must be decorated with the BindableMethod attribute.
@@ -459,6 +493,7 @@ namespace DebugMod
         [PublicAPI]
         public static void AddToKeyBindList(Type BindableFunctionsClass)
         {
+            bool added = false;
             foreach (MethodInfo method in BindableFunctionsClass.GetMethods(BindingFlags.Public | BindingFlags.Static))
             {
                 if (method.GetCustomAttribute<BindableMethod>(false) is BindableMethod attr)
@@ -469,8 +504,11 @@ namespace DebugMod
 
                     instance.Log($"Recieved Action: {name} (from {BindableFunctionsClass.Name})");
                     AdditionalBindMethods.Add(name, (cat, allowLock, (Action)Delegate.CreateDelegate(typeof(Action), method)));
-                } 
+                    added = true;
+                }
             }
+
+            if (added) GUIController.RequestMenuRebuild();
         }
 
         /// <summary>
@@ -490,6 +528,15 @@ namespace DebugMod
         {
             instance.Log($"Received Action: {name}");
             AdditionalBindMethods.Add(name, (category, allowLock, method));
+            GUIController.RequestMenuRebuild();
+        }
+
+        internal static void SetUiLanguage(UiLanguageMode mode)
+        {
+            if (settings.UiLanguage == mode) return;
+            settings.UiLanguage = mode;
+            instance?.SaveSettings();
+            GUIController.RequestMenuRebuild();
         }
 
 

@@ -7,6 +7,13 @@ using UnityEngine;
 
 namespace DebugMod
 {
+    public enum UiLanguageMode
+    {
+        English,
+        SimplifiedChinese,
+        FollowGame
+    }
+
     //Empty class required for DebugMod class definition
     public class SaveSettings {}
 
@@ -37,8 +44,17 @@ namespace DebugMod
         public string CurrentInfoPanelName = "";
 
         public bool SaveStatePanelVisible = true;
+
+        public bool SaveStatePanelExpanded = false;
         
         public bool TopMenuVisible = true;
+
+        public bool AllUiSuppressed = false;
+
+        [JsonConverter(typeof(StringEnumConverter))]
+        public UiLanguageMode UiLanguage = UiLanguageMode.English;
+
+        public string MainPanelCurrentTab = "Gameplay";
 
         public bool FirstRun = true;
 

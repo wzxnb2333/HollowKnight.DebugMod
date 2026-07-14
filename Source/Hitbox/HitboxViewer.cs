@@ -12,7 +12,6 @@ namespace DebugMod.Hitbox
 
         public void Load()
         {
-            State = DebugMod.settings.ShowHitBoxes;
             Unload();
             UnityEngine.SceneManagement.SceneManager.activeSceneChanged += CreateHitboxRender;
             
@@ -20,11 +19,12 @@ namespace DebugMod.Hitbox
             ModHooks.ColliderCreateHook += UpdateHitboxRender;
 
             CreateHitboxRender();
+            State = DebugMod.settings.ShowHitBoxes;
         }
 
         public void Unload()
         {
-            State = DebugMod.settings.ShowHitBoxes;
+            State = 0;
             UnityEngine.SceneManagement.SceneManager.activeSceneChanged -= CreateHitboxRender;
             
             ModHooks.ColliderCreateHook -= UpdateHitboxRender;
@@ -46,7 +46,7 @@ namespace DebugMod.Hitbox
         {
             if (hitboxRender != null)
             {
-                Object.Destroy(hitboxRender);
+                Object.Destroy(hitboxRender.gameObject);
                 hitboxRender = null;
             }
         }

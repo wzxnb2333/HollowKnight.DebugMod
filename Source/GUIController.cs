@@ -4,7 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using DebugMod.Hitbox;
+using DebugMod.Helpers;
+using DebugMod.UI;
+using DebugMod.UI.Canvas;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace DebugMod
@@ -18,10 +22,27 @@ namespace DebugMod
         public Vector3 hazardLocation;
         public string respawnSceneWatch;
         public static bool didInput, inputEsc;
+        public static KeyCode keyWarning = KeyCode.None;
         private static readonly HitboxViewer hitboxes = new();
 
         public GameObject canvas;
         private static GUIController _instance;
+        private Vector2Int _resolution;
+        private float? _resizeDetectedAt;
+        private bool _manualRebuild;
+        private bool _usingChinese;
+        private bool _buildingMenus;
+        internal static bool AllUiSuppressed { get; set; }
+
+        internal static void ReleaseInstance(GUIController controller)
+        {
+            if (_instance == controller) _instance = null;
+        }
+
+        internal static void RequestMenuRebuild()
+        {
+            _instance?.RebuildMenus();
+        }
 
         private readonly Array allKeyCodes = Enum.GetValues(typeof(KeyCode));
 
@@ -39,117 +60,191 @@ namespace DebugMod
                 && !DebugMod.GM.IsCinematicScene(); // Show UI in cutscenes
         }
 
+        internal static bool HidePanels()
+        {
+            return ForceHideUI() || AllUiSuppressed;
+        }
+
         public void Awake()
         {
+            if (_instance != null && _instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            _instance = this;
+            AllUiSuppressed = DebugMod.settings.AllUiSuppressed;
             hazardLocation = PlayerData.instance.hazardRespawnLocation;
             respawnSceneWatch = PlayerData.instance.respawnScene;
         }
 
         public void BuildMenus()
         {
-            LoadResources();
+            if (_buildingMenus) return;
+            _buildingMenus = true;
 
-            canvas = new GameObject();
-            canvas.AddComponent<UnityEngine.Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            CanvasScaler scaler = canvas.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            canvas.AddComponent<GraphicRaycaster>();
+            try
+            {
+                EnemiesPanel.Reset();
+                CanvasNode.DestroyAll();
+                if (canvas != null)
+                {
+                    canvas.SetActive(false);
+                    Destroy(canvas);
+                }
 
-            SaveStatesPanel.BuildMenu(canvas);
-            TopMenu.BuildMenu(canvas);
-            EnemiesPanel.BuildMenu(canvas);
-            Console.BuildMenu(canvas);
+                UICommon.LoadResources();
+                trajanBold = UICommon.trajanBold;
+                trajanNormal = UICommon.trajanNormal;
+                arial = UICommon.arial;
+                images = UICommon.images;
 
-            Modding.ModHooks.FinishedLoadingModsHook += () => InfoPanel.BuildInfoPanels(canvas);
-            Modding.ModHooks.FinishedLoadingModsHook += () => KeyBindPanel.BuildMenu(canvas);
+                canvas = new GameObject("DebugModCanvas");
+                canvas.SetActive(false);
+                UnityEngine.Canvas uiCanvas = canvas.AddComponent<UnityEngine.Canvas>();
+                uiCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                uiCanvas.pixelPerfect = true;
+                uiCanvas.sortingOrder = short.MaxValue;
+                canvas.AddComponent<GraphicRaycaster>();
 
-            DontDestroyOnLoad(canvas);
+                RectTransform rect = canvas.GetComponent<RectTransform>();
+                rect.anchorMin = rect.anchorMax = Vector2.zero;
+                rect.pivot = Vector2.zero;
+                rect.sizeDelta = new Vector2(Screen.width, Screen.height);
+
+                DontDestroyOnLoad(canvas);
+
+                MainPanel.BuildPanel();
+                SaveStatesPanel.BuildPanel();
+                EnemiesPanel.BuildMenu(canvas);
+                Console.BuildMenu(canvas);
+                InfoPanel.BuildInfoPanels(canvas);
+                CanvasButton.BuildHoverBorder();
+                ConfirmDialog.BuildPanel();
+
+                _resolution = new Vector2Int(Screen.width, Screen.height);
+                _usingChinese = Localization.IsSimplifiedChinese;
+                _resizeDetectedAt = null;
+                _manualRebuild = false;
+                canvas.SetActive(false);
+
+                if (DebugMod.settings.EnemiesPanelVisible || EnemiesPanel.hpBars || EnemiesPanel.hitboxes)
+                    EnemiesPanel.RefreshEnemyList();
+                DebugMod.instance.LogDebug($"UI built for {Screen.width}x{Screen.height}");
+            }
+            catch (Exception exception)
+            {
+                DebugMod.instance.LogError("Error building UI: " + exception);
+            }
+            finally
+            {
+                _buildingMenus = false;
+            }
         }
 
-        private void LoadResources()
+        internal void RebuildMenus()
         {
-            foreach (Font f in Resources.FindObjectsOfTypeAll<Font>())
-            {
-                if (f != null && f.name == "TrajanPro-Bold")
-                {
-                    trajanBold = f;
-                }
+            _manualRebuild = true;
+        }
 
-                if (f != null && f.name == "TrajanPro-Regular")
-                {
-                    trajanNormal = f;
-                }
-
-                //Just in case for some reason the computer doesn't have arial
-                if (f != null && f.name == "Perpetua")
-                {
-                    arial = f;
-                }
-
-                foreach (string font in Font.GetOSInstalledFontNames())
-                {
-                    if (font.ToLower().Contains("arial"))
-                    {
-                        arial = Font.CreateDynamicFontFromOSFont(font, 13);
-                        break;
-                    }
-                }
-            }
-
-            if (trajanBold == null || trajanNormal == null || arial == null) DebugMod.instance.LogError("Could not find game fonts");
-
-            string[] resourceNames = Assembly.GetExecutingAssembly().GetManifestResourceNames();
-
-            foreach (string res in resourceNames)
-            {
-                if (res.StartsWith("DebugMod.Images."))
-                {
-                    try
-                    {
-                        Stream imageStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(res);
-                        byte[] buffer = new byte[imageStream.Length];
-                        imageStream.Read(buffer, 0, buffer.Length);
-
-                        Texture2D tex = new Texture2D(1, 1);
-                        tex.LoadImage(buffer.ToArray());
-
-                        string[] split = res.Split('.');
-                        string internalName = split[split.Length - 2];
-                        images.Add(internalName, tex);
-
-                        DebugMod.instance.LogDebug("Loaded image: " + internalName);
-                    }
-                    catch (Exception e)
-                    {
-                        DebugMod.instance.LogError("Failed to load image: " + res + "\n" + e.ToString());
-                    }
-                }
-            }
+        internal void DestroyMenus()
+        {
+            hitboxes.Unload();
+            EnemiesPanel.Reset();
+            CanvasNode.DestroyAll();
+            if (canvas == null) return;
+            canvas.SetActive(false);
+            Destroy(canvas);
+            canvas = null;
         }
 
         public void Update()
         {
             if (DebugMod.GM == null) return;
-            
-            SaveStatesPanel.Update();
-            TopMenu.Update();
+
+            if (_manualRebuild)
+            {
+                BuildMenus();
+            }
+
+            if (_resolution.x != Screen.width || _resolution.y != Screen.height)
+            {
+                _resolution = new Vector2Int(Screen.width, Screen.height);
+                _resizeDetectedAt = Time.realtimeSinceStartup;
+            }
+
+            if (_resizeDetectedAt.HasValue && Time.realtimeSinceStartup >= _resizeDetectedAt.Value + 0.1f)
+            {
+                BuildMenus();
+            }
+
+            bool usingChinese = Localization.IsSimplifiedChinese;
+            if (usingChinese != _usingChinese)
+            {
+                BuildMenus();
+            }
+
+            if (canvas == null) return;
+
             EnemiesPanel.Update();
             Console.Update();
-            KeyBindPanel.Update();
             InfoPanel.Update();
-            
+
+            bool hideCanvas = ForceHideUI();
+            bool hidePanels = hideCanvas || AllUiSuppressed;
+            canvas.SetActive(!hideCanvas);
+            if (!hideCanvas)
+            {
+                if (MainPanel.Instance != null)
+                    MainPanel.Instance.ActiveSelf = !hidePanels && DebugMod.settings.TopMenuVisible;
+                if (SaveStatesPanel.Instance != null)
+                    SaveStatesPanel.Instance.ActiveSelf = !hidePanels && SaveStatesPanel.ShouldBeVisible;
+
+                for (int i = 0; i < CanvasNode.allNodes.Count;)
+                {
+                    CanvasNode node = CanvasNode.allNodes[i];
+                    if (node.ActiveSelf)
+                    {
+                        node.Update();
+                        i++;
+                    }
+                    else
+                    {
+                        i += node.childCount;
+                    }
+                }
+
+                if (EventSystem.current != null)
+                {
+                    GameObject selected = EventSystem.current.currentSelectedGameObject;
+                    if (selected != null && selected.GetComponent<global::DebugMod.MonoBehaviours.NodeRef>() != null &&
+                        selected.GetComponent<InputField>() == null)
+                    {
+                        EventSystem.current.SetSelectedGameObject(null);
+                    }
+                }
+            }
+
             if (DebugMod.GetSceneName() == "Menu_Title") return;
-            
+
             // If the mouse is visible, then make sure it can be used.
             // Normally, allowMouseInput is false until first pause and then true from then on (even when not paused)
-            if (DebugMod.settings.ShowCursorWhileUnpaused && !ForceHideUI() && !UIManager.instance.inputModule.allowMouseInput)
+            bool visiblePanelNeedsMouse = !AllUiSuppressed &&
+                                          (DebugMod.settings.TopMenuVisible ||
+                                           DebugMod.settings.EnemiesPanelVisible ||
+                                           SaveStatesPanel.ShouldBeVisible);
+            bool debugMouseNeeded = DebugMod.settings.ShowCursorWhileUnpaused || visiblePanelNeedsMouse;
+            if (debugMouseNeeded && !ForceHideUI())
             {
-                InputHandler.Instance.StartUIInput();
+                if (!UIManager.instance.inputModule.allowMouseInput) InputHandler.Instance.StartUIInput();
+                UIManager.instance.inputModule.allowMouseInput = true;
+                Cursor.visible = true;
             }
 
             //Handle keybinds
             //foreach (KeyValuePair<string, KeyCode> bind in DebugMod.settings.binds)
+            if (!CanvasTextField.AnyFieldFocused)
             for(int i = 0; i < DebugMod.settings.binds.Count; i++)
             {
                 var bind = DebugMod.settings.binds.ElementAt(i);
@@ -165,22 +260,23 @@ namespace DebugMod
                         {
                             if (Input.GetKeyDown(kc) && !UnbindableKeys.Contains(kc))
                             {
-                                if (KeyBindPanel.keyWarning != kc)
+                                if (keyWarning != kc)
                                 {
                                     foreach (KeyValuePair<string, KeyCode> kvp in DebugMod.settings.binds)
                                     {
                                         if (kvp.Value == kc)
                                         {
-                                            Console.AddLine(kc.ToString() + " already bound to " + kvp.Key +
-                                                            ", press again to confirm");
-                                            KeyBindPanel.keyWarning = kc;
+                                            Console.AddLine($"{Localization.Get("KEYBIND_CONFLICT")} " +
+                                                            $"{kc}: {Localization.Get(kvp.Key)}. " +
+                                                            Localization.Get("KEYBIND_PRESS_AGAIN"));
+                                            keyWarning = kc;
                                         }
                                     }
 
-                                    if (KeyBindPanel.keyWarning == kc) break;
+                                    if (keyWarning == kc) break;
                                 }
 
-                                KeyBindPanel.keyWarning = KeyCode.None;
+                                keyWarning = KeyCode.None;
 
                                 //remove bind
                                 if (kc == KeyCode.Escape)
@@ -194,7 +290,6 @@ namespace DebugMod
                                     DebugMod.settings.binds[bindName] = kc;
                                 }
 
-                                KeyBindPanel.UpdateHelpText();
                                 break;
                             }
                         }
@@ -229,8 +324,14 @@ namespace DebugMod
                 }
             }
             
-            if (SaveStateManager.inSelectSlotState && DebugMod.settings.SaveStatePanelVisible)
+            if (SaveStateManager.inSelectSlotState)
             {
+                if (Input.GetKeyDown(KeyCode.Escape))
+                {
+                    ConfirmDialog.Instance?.Hide();
+                    SaveStateManager.CancelSlotSelection();
+                }
+
                 foreach (KeyValuePair<KeyCode, int> entry in DebugMod.alphaKeyDict)
                 {
                     
@@ -239,13 +340,8 @@ namespace DebugMod
                         if (DebugMod.alphaKeyDict.TryGetValue(entry.Key, out int keyInt))
                         {
                             // keyInt should be between 0-9
-                            SaveStateManager.currentStateSlot = keyInt;
-                            didInput = true;
-                            break;
-                        }
-                        else
-                        {
-                            didInput = inputEsc = true;
+                            if (SaveStatesPanel.Instance != null) SaveStatesPanel.Instance.RequestSelectSaveSlot(keyInt);
+                            else SaveStateManager.SelectSlotFromUi(keyInt);
                             break;
                         }
                     }
@@ -336,13 +432,14 @@ namespace DebugMod
                     PlayerData.instance.respawnMarkerName.ToString()
                 }));
             }
-            if (HitboxViewer.State != DebugMod.settings.ShowHitBoxes)
+            int requestedHitboxState = DebugMod.settings.ShowHitBoxes;
+            if (HitboxViewer.State != requestedHitboxState)
             {
-                if (DebugMod.settings.ShowHitBoxes != 0)
+                if (requestedHitboxState != 0)
                 {
                     hitboxes.Load();
                 }
-                else if (HitboxViewer.State != 0 && DebugMod.settings.ShowHitBoxes == 0)
+                else if (HitboxViewer.State != 0)
                 {
                     hitboxes.Unload();
                 }

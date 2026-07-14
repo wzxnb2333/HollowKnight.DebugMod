@@ -1,9 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace DebugMod.InfoPanels
 {
     /// <summary>
@@ -11,13 +5,13 @@ namespace DebugMod.InfoPanels
     /// </summary>
     public abstract class TogglableInfoPanel : InfoPanel
     {
-        private string Name;
+        private readonly string Name;
 
         public TogglableInfoPanel(string Name)
         {
             this.Name = Name;
         }
 
-        public override bool Active => DebugMod.settings.CurrentInfoPanelName == this.Name;
+        public override bool Active => DebugMod.settings.CurrentInfoPanelName == Name;
     }
 }

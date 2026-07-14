@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
-using InControl;
-using JetBrains.Annotations;
 using DebugMod.Canvas;
 using DebugMod.InfoPanels;
+using DebugMod.UI;
+using JetBrains.Annotations;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace DebugMod
 {
     /// <summary>
-    /// Represents an info panel in the style of the standard info panel
+    /// Represents an info panel in the style of the standard info panel.
     /// </summary>
     public abstract class InfoPanel
     {
@@ -18,163 +19,220 @@ namespace DebugMod
 
         protected CanvasPanel panel = null;
 
-        /// <summary>
-        /// Determine whether the panel should be displayed.
-        /// </summary>
         public abstract bool Active { get; }
-
-        /// <summary>
-        /// Called once to set up the panel.
-        /// </summary>
         public abstract void BuildPanel(GameObject canvas);
-        /// <summary>
-        /// Called every frame to change the text on the panel.
-        /// </summary>
         public abstract void UpdatePanel();
 
-
-        private static Dictionary<string, InfoPanel> AllPanels = new()
+        private static readonly Dictionary<string, InfoPanel> LegacyPanels =
+            new Dictionary<string, InfoPanel>();
+        private static readonly HashSet<InfoPanel> BuiltLegacyPanels = new HashSet<InfoPanel>();
+        private static readonly Dictionary<string, CustomPanelDefinition> CustomPanelData =
+            new Dictionary<string, CustomPanelDefinition>();
+        private static readonly List<string> PanelOrder = new List<string>
         {
-            ["DebugMod.BottomRightInfoPanel"] = new BottomRightInfoPanel(),
-            [MainInfoPanelName] = CustomInfoPanel.GetMainInfoPanel(),
-            [MinimalInfoPanelName] = CustomInfoPanel.GetMinimalInfoPanel(),
+            MainInfoPanelName,
+            MinimalInfoPanelName
         };
-        private static List<string> TogglablePanelNames = new() { MainInfoPanelName, MinimalInfoPanelName };
+        private static GameObject LegacyCanvas;
+
+        internal static IReadOnlyDictionary<string, CustomPanelDefinition> CustomPanels => CustomPanelData;
 
         public static void ToggleActivePanel()
         {
-            int i = TogglablePanelNames.IndexOf(DebugMod.settings.CurrentInfoPanelName);
-            i = (i + 1) % TogglablePanelNames.Count;
-            DebugMod.settings.CurrentInfoPanelName = TogglablePanelNames[i];
+            int index = PanelOrder.IndexOf(settingsMode);
+            settingsMode = PanelOrder[(index + 1) % PanelOrder.Count];
+        }
+
+        private static string settingsMode
+        {
+            get
+            {
+                if (!PanelOrder.Contains(DebugMod.settings.CurrentInfoPanelName))
+                {
+                    DebugMod.settings.CurrentInfoPanelName = MainInfoPanelName;
+                }
+
+                return DebugMod.settings.CurrentInfoPanelName;
+            }
+            set => DebugMod.settings.CurrentInfoPanelName = value;
         }
 
         public static void BuildInfoPanels(GameObject canvas)
         {
-            foreach (InfoPanel panel in AllPanels.Values)
-            {
-                panel.BuildPanel(canvas);
-            }
+            _ = settingsMode;
+            InfoPanelView.BuildPanel();
 
-            if (!TogglablePanelNames.Contains(DebugMod.settings.CurrentInfoPanelName))
+            if (BuiltLegacyPanels.Count == LegacyPanels.Count) return;
+            EnsureLegacyCanvas();
+            foreach (InfoPanel legacyPanel in LegacyPanels.Values)
             {
-                DebugMod.settings.CurrentInfoPanelName = MainInfoPanelName;
+                if (BuiltLegacyPanels.Contains(legacyPanel)) continue;
+
+                legacyPanel.BuildPanel(LegacyCanvas);
+                BuiltLegacyPanels.Add(legacyPanel);
+                legacyPanel.panel?.SetActive(false, true);
             }
         }
+
+        private static void EnsureLegacyCanvas()
+        {
+            if (LegacyCanvas != null) return;
+
+            LegacyCanvas = new GameObject("DebugModLegacyInfoCanvas");
+            UnityEngine.Canvas uiCanvas = LegacyCanvas.AddComponent<UnityEngine.Canvas>();
+            uiCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            uiCanvas.pixelPerfect = true;
+            uiCanvas.sortingOrder = short.MaxValue;
+
+            CanvasScaler scaler = LegacyCanvas.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            LegacyCanvas.AddComponent<GraphicRaycaster>();
+            UnityEngine.Object.DontDestroyOnLoad(LegacyCanvas);
+        }
+
         public static void Update()
         {
-            if (GUIController.ForceHideUI() || !DebugMod.settings.InfoPanelVisible)
+            string mode = settingsMode;
+            bool visible = DebugMod.settings.InfoPanelVisible && !GUIController.HidePanels();
+
+            if (InfoPanelView.Instance != null)
             {
-                foreach (InfoPanel infoPanel in AllPanels.Values)
-                {
-                    infoPanel.panel?.SetActive(false, true);
-                }
-                return;
+                InfoPanelView.Instance.SetMode(mode);
+                InfoPanelView.Instance.ActiveSelf = visible && !LegacyPanels.ContainsKey(mode);
             }
 
-            foreach (InfoPanel infoPanel in AllPanels.Values)
+            foreach (InfoPanel legacyPanel in LegacyPanels.Values)
             {
-                if (infoPanel.Active != infoPanel.panel.active)
+                if (legacyPanel.panel == null) continue;
+
+                bool active = visible && legacyPanel.Active;
+                if (legacyPanel.panel.active != active)
                 {
-                    infoPanel.panel?.SetActive(infoPanel.Active, !infoPanel.Active);
+                    legacyPanel.panel.SetActive(active, !active);
                 }
 
-                if (infoPanel.Active)
-                {
-                    infoPanel.UpdatePanel();
-                }
+                if (active) legacyPanel.UpdatePanel();
             }
         }
 
-        #region Custom Panel API
-        /// <summary>
-        /// Create a new Custom Info Panel with the given name.
-        /// </summary>
-        /// <param name="Name">The name of the panel - this will not be displayed.</param>
-        /// <param name="ShowSprite">Whether to place the panel on the background sprite.</param>
         [PublicAPI]
         public static void CreateCustomInfoPanel(string Name, bool ShowSprite)
         {
-            AddInfoPanel(Name, new CustomInfoPanel(Name, ShowSprite));
+            AddCustomPanel(Name, new CustomPanelDefinition { ShowSprite = ShowSprite });
         }
 
-        /// <summary>
-        /// Add an info entry to the specified info panel.
-        /// </summary>
-        /// <param name="Name">The name of the panel.</param>
-        /// <param name="xLabel">The x coordinate of the label.</param>
-        /// <param name="xInfo">The x coordinate of the info string.</param>
-        /// <param name="y">The y coordinate of the entry.</param>
-        /// <param name="label">The text to display on the label.</param>
-        /// <param name="textFunc">A function that returns the text to show on the info string; will be called every frame.</param>
         [PublicAPI]
-        public static void AddInfoToPanel(string Name, float xLabel, float xInfo, float y, string label, Func<string> textFunc)
+        public static void AddInfoToPanel(string Name, float xLabel, float xInfo, float y, string label,
+            Func<string> textFunc)
         {
-            ((CustomInfoPanel)AllPanels[Name]).AddInfo(xLabel, xInfo, y, label, textFunc);
+            if (CustomPanelData.TryGetValue(Name, out CustomPanelDefinition definition))
+            {
+                definition.Entries.Add(new CustomInfoEntry(xLabel, xInfo, y, label, textFunc));
+            }
+            else
+            {
+                ((CustomInfoPanel)LegacyPanels[Name]).AddInfo(xLabel, xInfo, y, label, textFunc);
+            }
+
+            RequestRebuild();
         }
 
-        /// <summary>
-        /// Create a new Simple Info Panel with the given name.
-        /// </summary>
-        /// <param name="Name">The name of the panel - this will not be displayed.</param>
-        /// <param name="sep">The separation between the columns.</param>
         [PublicAPI]
         public static void CreateSimpleInfoPanel(string Name, float sep)
         {
-            AddInfoPanel(Name, new SimpleInfoPanel(Name, sep));
+            AddCustomPanel(Name, new CustomPanelDefinition { SimpleSeparation = sep });
         }
 
-        /// <summary>
-        /// Add an info entry to the specified simple info panel.
-        /// </summary>
-        /// <param name="Name">The name of the panel.</param>
-        /// <param name="label">The text to display on the label.</param>
-        /// <param name="textFunc">A function that returns the text to show on the info string; will be called every frame.</param>
         [PublicAPI]
         public static void AddInfoToSimplePanel(string Name, string label, Func<string> textFunc)
         {
-            ((SimpleInfoPanel)AllPanels[Name]).AddInfo(label, textFunc);
+            if (!CustomPanelData.TryGetValue(Name, out CustomPanelDefinition definition))
+            {
+                ((SimpleInfoPanel)LegacyPanels[Name]).AddInfo(label, textFunc);
+                RequestRebuild();
+                return;
+            }
+
+            definition.SimpleY += 20f;
+            if (label != null || textFunc != null)
+            {
+                definition.Entries.Add(new CustomInfoEntry(10f, 10f + definition.SimpleSeparation,
+                    definition.SimpleY, label ?? string.Empty, textFunc ?? (() => string.Empty)));
+            }
+
+            RequestRebuild();
         }
 
-        /// <summary>
-        /// Add an info panel to the rotation. Must be done during mod initialization.
-        /// </summary>
-        /// <param name="Name">The name of the panel.</param>
-        /// <param name="p">The panel to add.</param>
-        /// <exception cref="InvalidOperationException">A panel with this name already exists.</exception>
         [PublicAPI]
         public static void AddInfoPanel(string Name, TogglableInfoPanel p)
         {
-            if (AllPanels.ContainsKey(Name))
+            if (PanelOrder.Contains(Name))
             {
                 throw new InvalidOperationException("A panel with this name already exists");
             }
 
-            AllPanels.Add(Name, p);
-            TogglablePanelNames.Add(Name);
+            LegacyPanels.Add(Name, p);
+            PanelOrder.Add(Name);
+            RequestRebuild();
         }
-        #endregion
+
+        private static void AddCustomPanel(string name, CustomPanelDefinition definition)
+        {
+            if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Panel name is required", nameof(name));
+            if (PanelOrder.Contains(name)) throw new InvalidOperationException("A panel with this name already exists");
+
+            CustomPanelData.Add(name, definition);
+            PanelOrder.Add(name);
+            RequestRebuild();
+        }
+
+        private static void RequestRebuild()
+        {
+            GUIController.RequestMenuRebuild();
+        }
 
         public static string GetTransState()
         {
-            string transState = HeroController.instance.transitionState.ToString();
-            if (transState == "WAITING_TO_ENTER_LEVEL") transState = "LOADING";
-            if (transState == "WAITING_TO_TRANSITION") transState = "WAITING";
-            return transState;
+            string state = HeroController.instance.transitionState.ToString();
+            if (state == "WAITING_TO_ENTER_LEVEL") return "LOADING";
+            if (state == "WAITING_TO_TRANSITION") return "WAITING";
+            return state;
         }
+
         public static string GetHeroPos()
         {
-            if (DebugMod.RefKnight == null)
-            {
-                return String.Empty;
-            }
-            float HeroX = DebugMod.RefKnight.transform.position.x;
-            float HeroY = DebugMod.RefKnight.transform.position.y;
-
-            return $"({HeroX}, {HeroY})";
+            if (DebugMod.RefKnight == null) return string.Empty;
+            Vector3 position = DebugMod.RefKnight.transform.position;
+            return $"({position.x}, {position.y})";
         }
-        public static string GetStringForBool(bool b)
+
+        public static string GetStringForBool(bool b) => b ? "✓" : "X";
+
+        internal sealed class CustomPanelDefinition
         {
-            return b ? "✓" : "X";
+            internal readonly List<CustomInfoEntry> Entries = new List<CustomInfoEntry>();
+            internal bool ShowSprite;
+            internal float SimpleSeparation;
+            internal float SimpleY = -10f;
+        }
+
+        internal sealed class CustomInfoEntry
+        {
+            internal readonly float XLabel;
+            internal readonly float XInfo;
+            internal readonly float Y;
+            internal readonly string Label;
+            internal readonly Func<string> Value;
+
+            internal CustomInfoEntry(float xLabel, float xInfo, float y, string label, Func<string> value)
+            {
+                XLabel = xLabel;
+                XInfo = xInfo;
+                Y = y;
+                Label = label;
+                Value = value;
+            }
         }
     }
 }

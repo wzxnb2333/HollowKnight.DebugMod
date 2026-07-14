@@ -57,7 +57,6 @@ namespace DebugMod
             {
                 inSelectSlotState = false;
                 //autoSlot = false;
-                DebugMod.settings.SaveStatePanelVisible = false;
                 quickState = new SaveState();
 
                 for (int i = 0; i < savePages; i++)
@@ -67,11 +66,9 @@ namespace DebugMod
                     {
                         Directory.CreateDirectory(saveStatePageDirectory);
                     }
-                    else
-                    {
-                        RefreshStateMenu();
-                    }
                 }
+
+                RefreshStateMenu();
             }
             catch (Exception)
             {
@@ -157,6 +154,7 @@ namespace DebugMod
         #region helper functionality
         private IEnumerator SelectSlot(bool save, SaveStateType stateType, bool loadDuped = false, string operationName = null)
         {
+            bool panelWasVisible = DebugMod.settings.SaveStatePanelVisible;
             if (operationName == null)
             {
                 switch (stateType)
@@ -181,16 +179,6 @@ namespace DebugMod
                 currentStateOperation = operationName;
             }
 
-            //TODO: this probably isn't necessary and makes it miserable to do anything with canceling it
-            if (DebugMod.settings.binds.TryGetValue(currentStateOperation, out KeyCode keycode))
-            {
-                DebugMod.alphaKeyDict.Add(keycode, (int)keycode);
-            }
-            else
-            {
-                throw new Exception("Helper func SelectSlot could not find a binding for the `" + currentStateOperation + "` savestate process");
-            }
-            
             yield return null;
             timeoutHelper = DateTime.Now.AddSeconds(timeoutAmount);
             //TODO: get rid of this variable and have an actual clear panel function
@@ -219,10 +207,10 @@ namespace DebugMod
                 else Console.AddLine("Timeout (" + timeoutAmount.ToString() + ")s was reached");
             }
             
-            DebugMod.alphaKeyDict.Remove((KeyCode)keycode);
             currentStateOperation = null;
             GUIController.inputEsc = GUIController.didInput = false;
-            DebugMod.settings.SaveStatePanelVisible = inSelectSlotState = false;
+            inSelectSlotState = false;
+            DebugMod.settings.SaveStatePanelVisible = DebugMod.settings.SaveStatePanelVisible && panelWasVisible;
         }
 
         // Todo: cleanup Adds and Removes, because used to C++ :)
@@ -316,6 +304,50 @@ namespace DebugMod
             return currentStateSlot;
         }
 
+        internal void ReadFileSlotToQuickState(int slot)
+        {
+            if (slot < 0 || slot >= maxSaveStates ||
+                !saveStateFiles.TryGetValue(slot, out SaveState state) || !state.IsSet())
+            {
+                Console.AddLine("No savestate exists in slot " + slot);
+                return;
+            }
+
+            quickState.data = state.DeepCopy();
+            quickState.LoadTempState();
+            Console.AddLine("Read file slot " + slot + " into quickslot");
+        }
+
+        internal void WriteQuickStateToFile(int slot)
+        {
+            if (slot < 0 || slot >= maxSaveStates) return;
+            if (quickState == null || !quickState.IsSet())
+            {
+                Console.AddLine("Save a state to the quickslot before writing to a file slot");
+                return;
+            }
+
+            SaveState state = new SaveState { data = quickState.DeepCopy() };
+            state.SaveStateToFile(slot);
+            saveStateFiles[slot] = state;
+            Console.AddLine("Wrote quickslot into file slot " + slot);
+        }
+
+        internal static void SelectSlotFromUi(int slot)
+        {
+            if (!inSelectSlotState || slot < 0 || slot >= maxSaveStates) return;
+            currentStateSlot = slot;
+            GUIController.inputEsc = false;
+            GUIController.didInput = true;
+        }
+
+        internal static void CancelSlotSelection()
+        {
+            if (!inSelectSlotState) return;
+            GUIController.inputEsc = true;
+            GUIController.didInput = true;
+        }
+
         public string[] GetCurrentMemoryState()
         {
             if (quickState.IsSet())
@@ -357,16 +389,16 @@ namespace DebugMod
             {
                 saveStateFiles.Clear();
                 string shortFileName;
-                string[] files = Directory.GetFiles(path);
+                string[] files = Directory.GetFiles(path, "savestate*.json");
 
                 foreach (string file in files)
                 {
                     shortFileName = Path.GetFileName(file);
                     //DebugMod.instance.Log("file: " + shortFileName);
                     var digits = shortFileName.SkipWhile(c => !Char.IsDigit(c)).TakeWhile(Char.IsDigit).ToArray();
-                    int slot = int.Parse(new string(digits));
+                    if (!int.TryParse(new string(digits), out int slot)) continue;
 
-                    if (File.Exists(file) && (slot >= 0 || slot < maxSaveStates))
+                    if (File.Exists(file) && slot >= 0 && slot < maxSaveStates)
                     {
                         if (saveStateFiles.ContainsKey(slot))
                         {

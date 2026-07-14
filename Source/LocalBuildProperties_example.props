@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <HollowKnightFolder>C:\Program Files (x86)\Steam\steamapps\common\Hollow Knight 1.5 debug\hollow_knight_Data\Managed</HollowKnightFolder>
-    <OutputDirectory>$(SolutionDir)</OutputDirectory>
+    <HollowKnightFolder>C:\Path\To\Hollow Knight 1.5.78\hollow_knight_Data\Managed</HollowKnightFolder>
+    <OutputDirectory>C:\Path\To\Hollow Knight 1.5.78\hollow_knight_Data\Managed\Mods</OutputDirectory>
   </PropertyGroup>
 </Project>

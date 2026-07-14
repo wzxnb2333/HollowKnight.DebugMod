@@ -6,25 +6,24 @@
     <AssemblyTitle>DebugMod</AssemblyTitle>
     <AssemblyVersion>1.4.10.5</AssemblyVersion>
     <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/src/DebugMod</PathMap>
+    <EnableSourceLink>false</EnableSourceLink>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <LangVersion>latest</LangVersion>
     <TargetFramework>net472</TargetFramework>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>CS1591</NoWarn>
-	<Nullable>enable</Nullable>
+    <Nullable>enable</Nullable>
   </PropertyGroup>
 
-	<!-- Create a LocalBuildProperties.props file which defines HollowKnightFolder (references dir) 
-  and OutputDirectory (where the post-build event sends the dll to) -->
+  <!-- LocalBuildProperties.props overrides the example for each developer machine. -->
   <Import Project="LocalBuildProperties_example.props" Condition="Exists('LocalBuildProperties_example.props')" />
   <Import Project="LocalBuildProperties.props" Condition="Exists('LocalBuildProperties.props')" />
-  
- <ItemGroup>
-     <None Remove="Images\**\*.png" />
- </ItemGroup>
- <ItemGroup>
-     <EmbeddedResource Include="Images\**\*.png" />
- </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Images\**\*.png;Languages\**\*.json" />
+    <EmbeddedResource Include="Images\**\*.png;Languages\**\*.json" />
+  </ItemGroup>
 
  <!-- Same References -->
     <ItemGroup>
@@ -91,32 +90,39 @@
         </Reference>
     </ItemGroup>
     
-	  <Target Name="CopyMod" AfterTargets="PostBuildEvent">
-        <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb;$(TargetDir)$(TargetName).xml" DestinationFolder="$(OutputDirectory)\$(TargetName)" SkipUnchangedFiles="true" />
-    </Target>
-    
-    <Target Name="CreateReleaseZip" AfterTargets="PostBuildEvent" Condition="'$(Configuration)' == 'Release'">
-        <MakeDir Directories="$(ProjectDir)Output" />
-        <Delete Files="$(ProjectDir)/$(TargetName).zip" />
-        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ProjectDir)/Output/" />
-        <Copy SourceFiles="$(TargetDir)$(TargetName).pdb" DestinationFolder="$(ProjectDir)/Output/" />
-        <Copy SourceFiles="$(TargetDir)$(TargetName).xml" DestinationFolder="$(ProjectDir)/Output/" />
-        <Copy SourceFiles="$(SolutionDir)/README.md" DestinationFolder="$(ProjectDir)/Output/" ContinueOnError="true" />
-        <ZipDirectory DestinationFile="$(ProjectDir)/$(TargetName).zip" SourceDirectory="$(ProjectDir)/Output" />
-        <RemoveDir Directories="$(ProjectDir)/Output" />
-        
-        <GetFileHash Files="$(ProjectDir)/$(TargetName).zip" Algorithm="SHA256">
-            <Output TaskParameter="Items" ItemName="FilesWithHashes" />
-        </GetFileHash>
-        <GetAssemblyIdentity AssemblyFiles="$(TargetPath)">
-          <Output TaskParameter="Assemblies" ItemName="Targets" />
-        </GetAssemblyIdentity>
-        <ItemGroup>
-          <VersionNumber Include="@(Targets->'%(Version)')" />
-        </ItemGroup>
-        <Message Importance="High" Text="@(FilesWithHashes->'%(Identity): %(FileHash)')" />
-		    <WriteLinesToFile File="$(ProjectDir)/SHA.txt" Lines="@(FilesWithHashes->'%(FileHash)')" Overwrite="true" Encoding="UTF-8" />
-		    <WriteLinesToFile File="$(ProjectDir)/VERSION.txt" Lines="@(VersionNumber)" Overwrite="true" Encoding="UTF-8" />
-    </Target>
-	
+  <Target Name="CopyMod" AfterTargets="Build"
+          Condition="'$(Configuration)' == 'Release' and '$(OutputDirectory)' != ''">
+    <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb;$(TargetDir)$(TargetName).xml"
+          DestinationFolder="$(OutputDirectory)\$(TargetName)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CreateReleaseZip" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <ReleaseStagingDirectory>$(MSBuildProjectDirectory)\Output</ReleaseStagingDirectory>
+      <ReleaseArchive>$(MSBuildProjectDirectory)\DebugMod-Legacy-1.5.78.zip</ReleaseArchive>
+    </PropertyGroup>
+    <RemoveDir Directories="$(ReleaseStagingDirectory)" />
+    <MakeDir Directories="$(ReleaseStagingDirectory)" />
+    <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb;$(TargetDir)$(TargetName).xml;$(MSBuildProjectDirectory)\..\README.md"
+          DestinationFolder="$(ReleaseStagingDirectory)" />
+    <Delete Files="$(ReleaseArchive)" />
+    <ZipDirectory DestinationFile="$(ReleaseArchive)" SourceDirectory="$(ReleaseStagingDirectory)" />
+    <RemoveDir Directories="$(ReleaseStagingDirectory)" />
+
+    <GetFileHash Files="$(ReleaseArchive)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="FilesWithHashes" />
+    </GetFileHash>
+    <GetAssemblyIdentity AssemblyFiles="$(TargetPath)">
+      <Output TaskParameter="Assemblies" ItemName="Targets" />
+    </GetAssemblyIdentity>
+    <Message Importance="High" Text="@(FilesWithHashes->'%(Identity): %(FileHash)')" />
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)\SHA.txt"
+                      Lines="@(FilesWithHashes->'%(FileHash)  %(Filename)%(Extension)')"
+                      Overwrite="true" Encoding="UTF-8" />
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)\VERSION.txt"
+                      Lines="@(Targets->'%(Version)')"
+                      Overwrite="true" Encoding="UTF-8" />
+  </Target>
+
 </Project>
