@@ -33,7 +33,7 @@ namespace DebugMod
         }
     }
 
-    public class DebugMod : Mod<SaveSettings, GlobalSettings>
+    public class DebugMod : Mod<SaveSettings, GlobalSettings>, ITogglableMod
     {
         public override string GetVersion()
         {
@@ -95,6 +95,7 @@ namespace DebugMod
         private static float _loadTime;
         private static float _unloadTime;
         private static bool _loadingChar;
+        private static bool _initialized;
 
         internal static bool stateOnDeath;
         internal static bool infiniteHP;
@@ -127,6 +128,21 @@ namespace DebugMod
         static int alphaEnd;
         
         public override void Initialize()
+        {
+            if (_initialized) return;
+            try
+            {
+                InitializeRuntime();
+                _initialized = true;
+            }
+            catch
+            {
+                CleanupRuntime();
+                throw;
+            }
+        }
+
+        private void InitializeRuntime()
         {
             settings = GlobalSettings;
             instance.Log("Initializing");
@@ -206,6 +222,7 @@ namespace DebugMod
 
             BossHandler.PopulateBossLists();
             GUIController.Instance.BuildMenus();
+            PlayerDeathWatcher.Init();
             SceneWatcher.Init();
 
             KeyBindLock = false;
@@ -217,17 +234,134 @@ namespace DebugMod
 
         public override void Initialize(Dictionary<string, Dictionary<string, GameObject>> preloadedObjects)
         {
-            Panth1Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (1)"];
-            Panth2Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (2)"];
-            Panth3Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (3)"];
-            Panth4Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (4)"];
-            Panth5Prefab = preloadedObjects["GG_Atrium_Roof"]["GG_Final_Challenge_Door"];
-            Object.DontDestroyOnLoad(Panth1Prefab);
-            Object.DontDestroyOnLoad(Panth2Prefab);
-            Object.DontDestroyOnLoad(Panth3Prefab);
-            Object.DontDestroyOnLoad(Panth4Prefab);
-            Object.DontDestroyOnLoad(Panth5Prefab);
+            if (preloadedObjects != null)
+            {
+                Panth1Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (1)"];
+                Panth2Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (2)"];
+                Panth3Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (3)"];
+                Panth4Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (4)"];
+                Panth5Prefab = preloadedObjects["GG_Atrium_Roof"]["GG_Final_Challenge_Door"];
+                Object.DontDestroyOnLoad(Panth1Prefab);
+                Object.DontDestroyOnLoad(Panth2Prefab);
+                Object.DontDestroyOnLoad(Panth3Prefab);
+                Object.DontDestroyOnLoad(Panth4Prefab);
+                Object.DontDestroyOnLoad(Panth5Prefab);
+            }
             base.Initialize(preloadedObjects);
+        }
+
+        public void Unload()
+        {
+            if (!_initialized) return;
+
+            try
+            {
+                PersistSettings();
+            }
+            finally
+            {
+                try
+                {
+                    CleanupRuntime();
+                }
+                finally
+                {
+                    _initialized = false;
+                }
+            }
+        }
+
+        private void CleanupRuntime()
+        {
+            UnityEngine.SceneManagement.SceneManager.activeSceneChanged -= LevelActivated;
+            ModHooks.Instance.AfterSavegameLoadHook -= LoadCharacter;
+            ModHooks.Instance.NewGameHook -= NewCharacter;
+            ModHooks.Instance.BeforeSceneLoadHook -= OnLevelUnload;
+            ModHooks.Instance.TakeHealthHook -= PlayerDamaged;
+            ModHooks.Instance.ApplicationQuitHook -= PersistSettings;
+            On.HeroController.HazardRespawn -= OnHazardRespawn;
+            On.HeroController.Invulnerable -= OnInvulnerable;
+            On.SetVersionNumber.Start -= ChangeVersionNumber;
+            On.MenuStyleTitle.SetTitle -= FixMenuTitle;
+
+            BindableFunctions.UnsetAlwaysShowCursor();
+            BindableFunctions.ClearSceneDataHook?.Invoke();
+            BindableFunctions.ClearSceneDataHook = null;
+            SceneWatcher.Unload();
+            PlayerDeathWatcher.Unload();
+            global::DebugMod.Hitbox.ShadeSpawnLocation.UnloadAll();
+            GUIController.Shutdown();
+
+            GameObject easterEgg = GameObject.Find("DebugEasterEgg");
+            if (easterEgg != null) Object.Destroy(easterEgg);
+
+            if (GameManager.instance != null)
+            {
+                MonoBehaviours.TimeScale timeScale = GameManager.instance.GetComponent<MonoBehaviours.TimeScale>();
+                if (timeScale != null) Object.Destroy(timeScale);
+                MonoBehaviours.FrameByFrameAdvance frameAdvance = GameManager.instance.GetComponent<MonoBehaviours.FrameByFrameAdvance>();
+                if (frameAdvance != null) Object.Destroy(frameAdvance);
+            }
+
+            RestoreRuntimeStateForUnload();
+            SaveStateManager.CancelSlotSelection();
+            saveStateManager = null;
+            CurrentHazardCoro = null;
+            CurrentInvulnCoro = null;
+            KeyBindLock = false;
+            TimeScaleActive = false;
+            PauseGameNoUIActive = false;
+        }
+
+        private static void RestoreRuntimeStateForUnload()
+        {
+            if (PauseGameNoUIActive)
+            {
+                if (GameCameras.instance != null) GameCameras.instance.ResumeCameraShake();
+                if (GameManager.instance != null)
+                {
+                    GameManager.instance.isPaused = false;
+                    if (GameManager.instance.ui != null) GameManager.instance.ui.SetState(UIState.PLAYING);
+                    GameManager.instance.SetState(GameState.PLAYING);
+                    if (GameManager.instance.inputHandler != null) GameManager.instance.inputHandler.AllowPause();
+                }
+                if (HeroController.instance != null) HeroController.instance.UnPause();
+                Time.timeScale = 1f;
+            }
+
+            if (PlayerData.instance != null)
+            {
+                PlayerData.instance.infiniteAirJump = false;
+                PlayerData.instance.isInvincible = false;
+            }
+
+            HeroController hero = HeroController.instance;
+            if (hero != null)
+            {
+                Collider2D heroCollider = hero.GetComponent<Collider2D>();
+                if (heroCollider != null) heroCollider.enabled = true;
+
+                Transform heroBoxTransform = hero.transform.Find("HeroBox");
+                if (heroBoxTransform != null)
+                {
+                    heroBoxTransform.gameObject.SetActive(true);
+                    Collider2D heroBox = heroBoxTransform.GetComponent<Collider2D>();
+                    if (heroBox != null) heroBox.enabled = true;
+                }
+            }
+
+            if (cameraFollow && GameManager.instance != null && GameManager.instance.cameraCtrl != null &&
+                BindableFunctions.cameraGameplayScene != null)
+            {
+                BindableFunctions.cameraGameplayScene.SetValue(GameManager.instance.cameraCtrl, true);
+            }
+
+            infiniteHP = false;
+            infiniteSoul = false;
+            playerInvincible = false;
+            noclip = false;
+            cameraFollow = false;
+            PauseGameNoUIActive = false;
         }
 
         public DebugMod()

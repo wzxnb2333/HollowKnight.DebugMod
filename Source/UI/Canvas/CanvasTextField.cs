@@ -14,10 +14,27 @@ public class CanvasTextField : CanvasText
     private InputField inputField;
     public event Action<string> OnSubmit;
     protected override bool Interactable => true;
+    private static bool hookActive;
 
     static CanvasTextField()
     {
+        InitializeHook();
+    }
+
+    internal static void InitializeHook()
+    {
+        if (hookActive) return;
+        hookActive = true;
         On.InControl.HollowKnightInputModule.ProcessMove += ProcessMove;
+    }
+
+    internal static void UnloadHook()
+    {
+        if (!hookActive) return;
+        hookActive = false;
+        On.InControl.HollowKnightInputModule.ProcessMove -= ProcessMove;
+        AnyFieldFocused = false;
+        InputManager.Enabled = true;
     }
 
     public CanvasTextField(string name) : base(name) { }

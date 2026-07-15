@@ -125,7 +125,7 @@ try {
     }
 
     $debugModSource = Get-Content -Raw -LiteralPath "Source\DebugMod.cs"
-    Assert-Contains "Source\DebugMod.cs" "public class DebugMod : Mod<SaveSettings, GlobalSettings>"
+    Assert-Contains "Source\DebugMod.cs" "public class DebugMod : Mod<SaveSettings, GlobalSettings>, ITogglableMod"
     Assert-Contains "Source\DebugMod.cs" "legacy-1.4.3.2"
     if ($debugModSource -notmatch 'public static GlobalSettings settings\s*\{' -or
         $debugModSource -notmatch 'settings\s*=\s*GlobalSettings;' -or
@@ -133,6 +133,31 @@ try {
         throw "DebugMod.settings must preserve its public property ABI and map the v60 GlobalSettings instance"
     }
     Assert-Contains "Source\DebugMod.cs" "ModHooks.Instance.ApplicationQuitHook += PersistSettings;"
+    Assert-Contains "Source\DebugMod.cs" "public void Unload()"
+    Assert-Contains "Source\DebugMod.cs" "GUIController.Shutdown();"
+    Assert-Contains "Source\DebugMod.cs" "SceneWatcher.Unload();"
+    Assert-Contains "Source\DebugMod.cs" "PlayerDeathWatcher.Unload();"
+    Assert-Contains "Source\DebugMod.cs" "BindableFunctions.UnsetAlwaysShowCursor();"
+    Assert-Contains "Source\DebugMod.cs" "ModHooks.Instance.ApplicationQuitHook -= PersistSettings;"
+    Assert-Contains "Source\DebugMod.cs" "On.HeroController.HazardRespawn -= OnHazardRespawn;"
+    Assert-Contains "Source\DebugMod.cs" "On.HeroController.Invulnerable -= OnInvulnerable;"
+    Assert-Contains "Source\DebugMod.cs" "RestoreRuntimeStateForUnload();"
+    Assert-Contains "Source\DebugMod.cs" "global::DebugMod.Hitbox.ShadeSpawnLocation.UnloadAll();"
+    if ($debugModSource -notmatch 'InitializeRuntime\(\);\s*_initialized = true;' -or
+        $debugModSource -notmatch 'private void InitializeRuntime\(\)[\s\S]*Console\.AddLine\("New session started " \+ DateTime\.Now\);') {
+        throw "DebugMod must mark initialization complete only after every initialization step succeeds"
+    }
+    Assert-Contains "Source\InfoPanel.cs" "internal static void Shutdown()"
+    Assert-Contains "Source\GUIController.cs" "InfoPanel.Shutdown();"
+    Assert-Contains "Source\Hitbox\ShadeSpawnLocation.cs" "internal static void UnloadAll()"
+    Assert-Contains "Source\Hitbox\ShadeSpawnLocation.cs" "private static GameObject Compass"
+    Assert-Contains "Source\Hitbox\ShadeSpawnLocation.cs" "UnityEngine.Object.Destroy(Compass);"
+    Assert-Contains "Source\Hitbox\ShadeSpawnLocation.cs" "Compass = null;"
+    Assert-Contains "Source\Hitbox\ShadeSpawnLocation.cs" "if (Compass == null) return;"
+    Assert-Contains "Source\Hitbox\ShadeSpawnLocation.cs" "if (go_ClosestSpawn == null) return;"
+    Assert-Contains "Source\SaveStates\SceneWatcher.cs" "public static void Unload()"
+    Assert-Contains "Source\PlayerDeathWatcher.cs" "public static void Unload()"
+    Assert-Contains "Source\UI\Canvas\CanvasTextField.cs" "internal static void UnloadHook()"
     Assert-Contains "Source\DebugMod.cs" "SaveGlobalSettings();"
     Assert-Contains "Source\DebugMod.cs" "GetPreloadNames()"
     Assert-Contains "Source\DebugMod.cs" "AddTopMenuContent"
@@ -279,7 +304,7 @@ try {
         "Toggle Collision" = "Toggle Collision"
     }
     $expectedChinese = @{
-        "Dreamgate Invulnerability" = "梦之门无敌"
+        "Dreamgate Invulnerability" = "无敌"
         "Toggle Bench Storage" = "切换长椅存储"
         "Toggle Collision" = "切换碰撞"
     }
@@ -291,7 +316,7 @@ try {
 
     foreach ($text in @(
         "1.4.3.2", "2017.4.10f1", "Modding API", "v60", ".NET Framework 3.5",
-        "DebugMod-Legacy-1.4.3.2.zip", "ModLog.txt", "Player.log",
+        "DebugMod-Legacy-1.4.3.2.zip", "ModLog.txt", "output_log.txt", "MODS",
         "DebugMod.GlobalSettings.json", "Savestates 1.4.3.2",
         "A84571DE7DD8E0EA2F2528E132359F6F37A3CD161472C104E19D0C9FEA874E51",
         "B3D718627375DA9EE2363C5D2A6AB1C8792CEC52DE9485172423B03631F2613B",
@@ -341,6 +366,20 @@ try {
             $dllEntry = $archive.Entries | Where-Object { $_.Name -eq "DebugMod.dll" }
             $dllStream = $dllEntry.Open()
             try { $zipDllHash = Get-StreamSha256 $dllStream } finally { $dllStream.Dispose() }
+
+            $readmeEntry = $archive.Entries | Where-Object { $_.Name -eq "README.md" }
+            $readmeStream = $readmeEntry.Open()
+            try {
+                $reader = New-Object System.IO.StreamReader($readmeStream)
+                try { $zipReadme = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            }
+            finally {
+                $readmeStream.Dispose()
+            }
+            $repositoryReadme = Get-Content -Raw -LiteralPath "README.md"
+            if ($zipReadme.Replace("`r`n", "`n") -ne $repositoryReadme.Replace("`r`n", "`n")) {
+                throw "ZIP README.md does not match the repository README.md"
+            }
         }
         finally {
             $archive.Dispose()
@@ -369,11 +408,16 @@ try {
             throw "Assembly-CSharp.dll is not the expected official Modding API v60 build"
         }
 
-        [System.Reflection.Assembly]::LoadFrom($apiAssembly) | Out-Null
+        $apiRuntimeAssembly = [System.Reflection.Assembly]::LoadFrom($apiAssembly)
         [System.Reflection.Assembly]::LoadFrom((Join-Path $managedDirectory "UnityEngine.CoreModule.dll")) | Out-Null
         $assembly = [System.Reflection.Assembly]::LoadFile((Resolve-Path -LiteralPath $buildDll))
         $assemblyReferences = @($assembly.GetReferencedAssemblies())
         $debugModType = $assembly.GetType("DebugMod.DebugMod", $true)
+        $togglableModType = $apiRuntimeAssembly.GetType("Modding.ITogglableMod", $true)
+        if (-not $togglableModType.IsAssignableFrom($debugModType) -or
+            -not $debugModType.GetMethod("Unload", [System.Type]::EmptyTypes)) {
+            throw "Built DebugMod must implement the v60 ITogglableMod contract"
+        }
         $settingsProperty = $debugModType.GetProperty(
             "settings",
             [System.Reflection.BindingFlags]::Public -bor [System.Reflection.BindingFlags]::Static

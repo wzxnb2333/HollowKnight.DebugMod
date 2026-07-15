@@ -86,6 +86,14 @@ namespace DebugMod
             BuiltLegacyPanels.Clear();
         }
 
+        internal static void Shutdown()
+        {
+            ResetLegacyPanels();
+            if (LegacyCanvas == null) return;
+            UnityEngine.Object.Destroy(LegacyCanvas);
+            LegacyCanvas = null;
+        }
+
         private static void EnsureLegacyCanvas()
         {
             if (LegacyCanvas != null) return;

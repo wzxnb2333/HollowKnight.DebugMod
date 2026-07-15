@@ -44,6 +44,22 @@ namespace DebugMod
             _instance?.RebuildMenus();
         }
 
+        internal static void Shutdown()
+        {
+            CanvasTextField.UnloadHook();
+            InfoPanel.Shutdown();
+            GUIController controller = _instance;
+            _instance = null;
+            if (controller == null)
+            {
+                CanvasNode.DestroyAll();
+                return;
+            }
+
+            controller.DestroyMenus();
+            UnityEngine.Object.Destroy(controller.gameObject);
+        }
+
         private readonly Array allKeyCodes = Enum.GetValues(typeof(KeyCode));
 
         private readonly List<KeyCode> UnbindableKeys = new List<KeyCode>()
@@ -86,6 +102,7 @@ namespace DebugMod
 
             try
             {
+                CanvasTextField.InitializeHook();
                 EnemiesPanel.Reset();
                 CanvasNode.DestroyAll();
                 if (canvas != null)

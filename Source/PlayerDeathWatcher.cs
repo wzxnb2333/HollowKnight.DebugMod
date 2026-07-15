@@ -2,9 +2,26 @@
 {
     public static class PlayerDeathWatcher
     {
+        private static bool initialized;
+
         static PlayerDeathWatcher()
         {
+            Init();
+        }
+
+        public static void Init()
+        {
+            if (initialized) return;
+            initialized = true;
             Modding.ModHooks.Instance.BeforePlayerDeadHook += SetPlayerDead;
+        }
+
+        public static void Unload()
+        {
+            if (!initialized) return;
+            initialized = false;
+            Modding.ModHooks.Instance.BeforePlayerDeadHook -= SetPlayerDead;
+            playerDead = false;
         }
 
         public static bool playerDead;

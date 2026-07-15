@@ -30,6 +30,7 @@
 - 敌人扫描、血条、碰撞箱、克隆、删除、9999 HP、控制台和信息面板。
 - 竞技场、神居预加载、Boss、Bench Storage、Collision 和 Dreamgate Invulnerability。
 - 保留 ModInterop、第三方键位、自定义信息面板、`TextButton` 和 `ImageButton` 扩展。
+- 可在 v60 的 `选项 > MODS` 页面启用或禁用 DebugMod。
 
 ### 安装 Modding API v60
 
@@ -71,6 +72,8 @@ Expand-Archive -LiteralPath $mod -DestinationPath "$game\hollow_knight_Data\Mana
 ```text
 D:\HK_ver\1432\hollow_knight_Data\Managed\Mods\DebugMod.dll
 ```
+
+安装后可在 `选项 > MODS` 页面切换 DebugMod；重新启用时会重建界面和运行时 Hook。
 
 直接从 1.4.3.2 目录启动，不要从 Steam 库启动：
 
@@ -118,7 +121,7 @@ ZIP 只包含 `DebugMod.dll`、`DebugMod.pdb`、`DebugMod.xml` 和 `README.md`�
 
 ```text
 Mod 日志：%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\ModLog.txt
-Unity 日志：%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\Player.log
+Unity 日志：%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\output_log.txt
 全局配置：%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\DebugMod.GlobalSettings.json
 1432 存档状态：%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\DebugModData\Savestates 1.4.3.2
 ```
@@ -169,10 +172,13 @@ This build supports only Hollow Knight 1.4.3.2 with Modding API v60. It is not c
 - Enemy scan, HP bars, collision display, clone, delete, 9999 HP, console, and information panels.
 - Colosseum, Pantheon preloads, bosses, Bench Storage, Collision, and Dreamgate Invulnerability.
 - ModInterop, third-party keybinds, custom information panels, `TextButton`, and `ImageButton` remain available.
+- DebugMod can be enabled or disabled from the v60 `Options > MODS` page.
 
 ### Install and launch
 
 Close the game and back up the original `Assembly-CSharp.dll` and the complete LocalLow directory. Download the official v60 Windows ZIP, verify the SHA-256 above, then extract it to the game root. Modding API v60 scans only the `Managed\Mods` root, so extract the DebugMod ZIP there and keep `DebugMod.dll` out of subdirectories.
+
+After installation, use `Options > MODS` to toggle DebugMod. Re-enabling rebuilds its UI and runtime hooks.
 
 Use the PowerShell commands in the Chinese section to install and launch the exact game build:
 
@@ -191,7 +197,7 @@ Release builds deploy `DebugMod.dll`, `DebugMod.pdb`, and `DebugMod.xml` directl
 
 ```text
 Mod log: %USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\ModLog.txt
-Unity log: %USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\Player.log
+Unity log: %USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\output_log.txt
 Global settings: %USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\DebugMod.GlobalSettings.json
 1.4.3.2 save states: %USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\DebugModData\Savestates 1.4.3.2
 ```

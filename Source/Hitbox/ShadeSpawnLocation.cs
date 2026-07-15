@@ -14,13 +14,33 @@ namespace DebugMod.Hitbox
 
         public static int ShowShadeRetreatBorder = 0;
 
-        private GameObject Compass = null;
+        private static GameObject Compass;
 
         private static List<GameObject> ShadeLocations;
+
+        internal static void UnloadAll()
+        {
+            EnabledCompass = false;
+            ShowShadeRetreatBorder = 0;
+            go_ClosestSpawn = null;
+            ShadeLocations = null;
+
+            if (Compass != null)
+            {
+                UnityEngine.Object.Destroy(Compass);
+                Compass = null;
+            }
+
+            foreach (ShadeSpawnLocation component in FindObjectsOfType<ShadeSpawnLocation>())
+            {
+                UnityEngine.Object.Destroy(component);
+            }
+        }
 
         private void Start()
         {
             ShadeLocations = new List<GameObject>();
+            if (Compass != null) UnityEngine.Object.Destroy(Compass);
             Compass = new GameObject(
                 "Compass", 
                 typeof(SpriteRenderer));
@@ -43,37 +63,31 @@ namespace DebugMod.Hitbox
             Compass.transform.localScale *= 2;
         }
 
-        public void Destroy()
-        {
-            UnityEngine.Object.Destroy(Compass);
-        }
-
         private void Update()
         {
-            if (EnabledCompass)
-            {
-                ShadeLocations = FindShadeMarkers();
-                go_ClosestSpawn = FindClosest(ShadeLocations);
-                ClosestSpawn = go_ClosestSpawn.transform.position;
-                
-                if (ShadeLocations.Count > 0)
-                {
-                    Vector3 CompassPos = HeroController.instance.transform.position + new Vector3(0f, 1f, 0);
-                    Vector3 Distance = ClosestSpawn - CompassPos;
+            if (Compass == null) return;
 
+            SpriteRenderer renderer = Compass.GetComponent<SpriteRenderer>();
+            renderer.enabled = false;
+            if (!EnabledCompass) return;
 
-                    //make sure the compass stays over the player
-                    Compass.transform.position = CompassPos;
+            ShadeLocations = FindShadeMarkers();
+            go_ClosestSpawn = FindClosest(ShadeLocations);
+            if (go_ClosestSpawn == null) return;
 
-                    //rotate the image to point to the nearest spawn location
-                    //the rotation on z axis is what we need hence we keep x and y 0
-                    // the calculation is arctan(y/x) which gives us the angle we need
-                    Compass.transform.rotation =
-                        Quaternion.Euler(0, 0, Mathf.Atan2(Distance.y, Distance.x) * Mathf.Rad2Deg);
-                }
-            }
+            ClosestSpawn = go_ClosestSpawn.transform.position;
+            Vector3 CompassPos = HeroController.instance.transform.position + new Vector3(0f, 1f, 0);
+            Vector3 Distance = ClosestSpawn - CompassPos;
 
-            Compass.GetComponent<SpriteRenderer>().enabled = EnabledCompass && ClosestSpawn != null;
+            //make sure the compass stays over the player
+            Compass.transform.position = CompassPos;
+
+            //rotate the image to point to the nearest spawn location
+            //the rotation on z axis is what we need hence we keep x and y 0
+            // the calculation is arctan(y/x) which gives us the angle we need
+            Compass.transform.rotation =
+                Quaternion.Euler(0, 0, Mathf.Atan2(Distance.y, Distance.x) * Mathf.Rad2Deg);
+            renderer.enabled = true;
         }
 
         public void OnGUI()
