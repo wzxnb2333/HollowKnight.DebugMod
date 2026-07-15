@@ -234,12 +234,19 @@ namespace DebugMod
                                           (DebugMod.settings.TopMenuVisible ||
                                            DebugMod.settings.EnemiesPanelVisible ||
                                            SaveStatesPanel.ShouldBeVisible);
-            bool debugMouseNeeded = DebugMod.settings.ShowCursorWhileUnpaused || visiblePanelNeedsMouse;
+            bool debugMouseNeeded = DebugMod.settings.ShowCursorWhileUnpaused ||
+                                    DebugMod.PauseGameNoUIActive ||
+                                    visiblePanelNeedsMouse;
             if (debugMouseNeeded && !ForceHideUI())
             {
+                BindableFunctions.SetAlwaysShowCursor();
                 if (!UIManager.instance.inputModule.allowMouseInput) InputHandler.Instance.StartUIInput();
                 UIManager.instance.inputModule.allowMouseInput = true;
                 Cursor.visible = true;
+            }
+            else
+            {
+                BindableFunctions.UnsetAlwaysShowCursor();
             }
 
             //Handle keybinds

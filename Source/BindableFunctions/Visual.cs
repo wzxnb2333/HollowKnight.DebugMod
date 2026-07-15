@@ -188,24 +188,31 @@ namespace DebugMod
             }
         }
 
+        private static bool cursorOverrideActive;
+
         internal static void SetAlwaysShowCursor()
         {
-            On.InputHandler.OnGUI -= CursorDisplayActive;
-            On.InputHandler.OnGUI += CursorDisplayActive;
+            if (cursorOverrideActive) return;
+
+            On.InputHandler.SetCursorVisible -= CursorDisplayActive;
+            On.InputHandler.SetCursorVisible += CursorDisplayActive;
             ModHooks.CursorHook -= CursorDisplayActive;
             ModHooks.CursorHook += CursorDisplayActive;
+            cursorOverrideActive = true;
         }
 
         internal static void UnsetAlwaysShowCursor()
         {
-            On.InputHandler.OnGUI -= CursorDisplayActive;
+            if (!cursorOverrideActive) return;
+
+            On.InputHandler.SetCursorVisible -= CursorDisplayActive;
             ModHooks.CursorHook -= CursorDisplayActive;
+            cursorOverrideActive = false;
         }
 
-        private static void CursorDisplayActive(On.InputHandler.orig_OnGUI orig, InputHandler self)
+        private static void CursorDisplayActive(On.InputHandler.orig_SetCursorVisible orig, InputHandler self, bool value)
         {
-            orig(self);
-            Cursor.visible = true;
+            orig(self, true);
         }
 
         private static void CursorDisplayActive()

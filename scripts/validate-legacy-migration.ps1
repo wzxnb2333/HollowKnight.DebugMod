@@ -142,7 +142,11 @@ try {
     Assert-Contains "Source\EnemiesPanel.cs" "!GUIController.HidePanels()"
     Assert-Contains "Source\Console.cs" "!GUIController.HidePanels()"
     Assert-Contains "Source\InfoPanel.cs" "!GUIController.HidePanels()"
-    Assert-Contains "Source\BindableFunctions\Visual.cs" "On.InputHandler.OnGUI"
+    Assert-Contains "Source\BindableFunctions\Visual.cs" "On.InputHandler.SetCursorVisible -= CursorDisplayActive;"
+    Assert-Contains "Source\BindableFunctions\Visual.cs" "orig(self, true);"
+    Assert-NotContains "Source\BindableFunctions\Visual.cs" "On.InputHandler.OnGUI"
+    Assert-Contains "Source\GUIController.cs" "DebugMod.PauseGameNoUIActive"
+    Assert-Contains "Source\GUIController.cs" "BindableFunctions.SetAlwaysShowCursor();"
     Assert-Contains "Source\BindableFunctions\Visual.cs" "ModHooks.CursorHook"
     Assert-Contains "Source\Hitbox\HitboxViewer.cs" "ModHooks.ColliderCreateHook"
 
