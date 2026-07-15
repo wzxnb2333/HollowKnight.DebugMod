@@ -147,7 +147,7 @@ public class CanvasBorder : CanvasNode
 
         public bool Equals(Args other)
         {
-            return size.Equals(other.size) && thickness == other.thickness && color.Equals(other.color) &&
+            return size == other.size && thickness == other.thickness && color == other.color &&
                    sides == other.sides;
         }
 

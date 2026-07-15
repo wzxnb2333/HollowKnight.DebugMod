@@ -1,19 +1,9 @@
 ﻿using System;
-using System.Linq;
-using System.Collections;
-using System.Collections.Generic;
-using System.IO;
-using System.Reflection;
-using DebugMod.Hitbox;
 using DebugMod.MonoBehaviours;
-using GlobalEnums;
 using HutongGames.PlayMaker;
-using HutongGames.PlayMaker.Actions;
-using Modding;
-using Newtonsoft.Json;
 using UnityEngine;
+using GlobalEnums;
 using Object = UnityEngine.Object;
-using USceneManager = UnityEngine.SceneManagement.SceneManager;
 
 namespace DebugMod
 {
@@ -60,12 +50,11 @@ namespace DebugMod
                 Console.AddLine("Cannot change timescale when paused");
                 return;
             }
-            float oldScale = Time.timeScale;
+            float oldScale = DebugMod.CurrentTimeScale;
             bool wasTimeScaleActive = DebugMod.TimeScaleActive;
-            Time.timeScale = Time.timeScale = Mathf.Round(Time.timeScale * 10 - 1f) / 10f;
-            DebugMod.CurrentTimeScale = Time.timeScale;
+            float newScale = Mathf.Round(DebugMod.CurrentTimeScale * 10 - 1f) / 10f;
 
-            DebugMod.TimeScaleActive = Math.Abs(DebugMod.CurrentTimeScale - 1f) > Mathf.Epsilon;
+            DebugMod.TimeScaleActive = Math.Abs(newScale - 1f) > Mathf.Epsilon;
 
             switch (DebugMod.TimeScaleActive)
             {
@@ -73,13 +62,17 @@ namespace DebugMod
                     if (GameManager.instance.GetComponent<TimeScale>() == null) GameManager.instance.gameObject.AddComponent<TimeScale>();
                     break;
                 case false when wasTimeScaleActive:
-                    if (GameManager.instance.GetComponent<TimeScale>() != null)
+                {
+                    TimeScale timeScale = GameManager.instance.GetComponent<TimeScale>();
+                    if (timeScale != null)
                     {
-                        Object.Destroy(GameManager.instance.gameObject.GetComponent<TimeScale>());
+                        timeScale.ScheduleDestroyIfInactive();
                     }
 
                     break;
+                }
             }
+            TimeScale.SetMultiplier(newScale);
             Console.AddLine("New TimeScale value: " + DebugMod.CurrentTimeScale + " Old value: " + oldScale);
 
         }
@@ -92,12 +85,11 @@ namespace DebugMod
                 Console.AddLine("Cannot change timescale when paused");
                 return;
             }
-            float oldScale = Time.timeScale;
+            float oldScale = DebugMod.CurrentTimeScale;
             bool wasTimeScaleActive = DebugMod.TimeScaleActive;
-            Time.timeScale = Time.timeScale = Mathf.Round(Time.timeScale * 10 + 1f) / 10f;
-            DebugMod.CurrentTimeScale = Time.timeScale;
+            float newScale = Mathf.Round(DebugMod.CurrentTimeScale * 10 + 1f) / 10f;
 
-            DebugMod.TimeScaleActive = Math.Abs(DebugMod.CurrentTimeScale - 1f) > Mathf.Epsilon;
+            DebugMod.TimeScaleActive = Math.Abs(newScale - 1f) > Mathf.Epsilon;
 
             switch (DebugMod.TimeScaleActive)
             {
@@ -105,13 +97,17 @@ namespace DebugMod
                     if (GameManager.instance.GetComponent<TimeScale>() == null) GameManager.instance.gameObject.AddComponent<TimeScale>();
                     break;
                 case false when wasTimeScaleActive:
-                    if (GameManager.instance.GetComponent<TimeScale>() != null)
+                {
+                    TimeScale timeScale = GameManager.instance.GetComponent<TimeScale>();
+                    if (timeScale != null)
                     {
-                        Object.Destroy(GameManager.instance.gameObject.GetComponent<TimeScale>());
+                        timeScale.ScheduleDestroyIfInactive();
                     }
 
                     break;
+                }
             }
+            TimeScale.SetMultiplier(newScale);
             Console.AddLine("New TimeScale value: " + DebugMod.CurrentTimeScale + " Old value: " + oldScale);
         }
 
@@ -173,9 +169,11 @@ namespace DebugMod
             component.color = color;
 
             //rest all is self explanatory
-            if (GameManager.instance.GetComponent<TimeScale>() != null)
+            TimeScale timeScale = GameManager.instance.GetComponent<TimeScale>();
+            if (timeScale != null)
             {
-                Object.Destroy(GameManager.instance.gameObject.GetComponent<TimeScale>());
+                DebugMod.TimeScaleActive = false;
+                timeScale.ScheduleDestroyIfInactive();
             }
             GC.tk2dCam.ZoomFactor = 1f;
             HC.vignette.enabled = false;

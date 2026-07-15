@@ -1,21 +1,24 @@
 ﻿using System;
-using System.Collections;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using HutongGames.PlayMaker;
-using HutongGames.PlayMaker.Actions;
-using IL.HutongGames.PlayMaker.Actions;
-using HutongGames;
-using TeamCherry;
 using UnityEngine;
-using Modding.Utils;
-using System.Drawing.Text;
 
 namespace DebugMod
 {
     public static class RoomSpecific
     {
+        internal struct RoomSpecificData
+        {
+            internal readonly string Value;
+            internal readonly int Index;
+
+            internal RoomSpecificData(string value, int index)
+            {
+                Value = value;
+                Index = index;
+            }
+        }
+
         //This class is intended to recreate some scenarios, with more accuracy than that of the savestate class. 
         //This should be eventually included to compatible with savestates, stored in the same location for easier access.
         #region Rooms
@@ -72,14 +75,14 @@ namespace DebugMod
                 string thkName = "Hollow Knight Boss";
 
                 GameObject thk = GameObject.Find(thkName);
-                thk.SetActiveChildren(true);
+                SetChildrenActive(thk, true);
 
                 GameObject dream = GameObject.Find("Dream Enter");
 
                 PlayMakerFSM thkFSM = thk.LocateMyFSM("Control");
                 PlayMakerFSM dreamControlFSM = FindFsmGlobally("Dream Enter", "Control");
 
-                thk.SetActiveChildren(false);
+                SetChildrenActive(thk, false);
                 dream.SetActive(true);
                 thkFSM.SetState("Long Roar End");
                 thkFSM.SendEvent("Hornet Start");
@@ -134,13 +137,13 @@ namespace DebugMod
         #endregion
 
         //TODO: Add functionality for checking ALL room specifics :(
-        internal static (string value, int index) SaveRoomSpecific(string scene)
+        internal static RoomSpecificData SaveRoomSpecific(string scene)
         {
             scene = scene.ToLower();
-            if (ColoSaveState.coloScenes.Contains(scene)) return (ColoSaveState.SaveColoScene(scene), 0);
-            if (BossSequenceController.IsInSequence) return (PanthSaveState.SavePanthScene(scene));
+            if (ColoSaveState.coloScenes.Contains(scene)) return new RoomSpecificData(ColoSaveState.SaveColoScene(scene), 0);
+            if (BossSequenceController.IsInSequence) return PanthSaveState.SavePanthScene(scene);
             //insert other room specifics here
-            return ("0", 0);
+            return new RoomSpecificData("0", 0);
         }
         internal static void DoRoomSpecific(string scene, string options, int specialIndex)//index currently used for panth functionality (options is the sequencer, index is boss index, this cant be done by iteration because bench rooms repeat)
         {
@@ -192,6 +195,14 @@ namespace DebugMod
         private static PlayMakerFSM FindFsmGlobally(string gameObjectName, string fsmName)
         {
             return GameObject.Find(gameObjectName).LocateMyFSM(fsmName);
+        }
+
+        private static void SetChildrenActive(GameObject gameObject, bool active)
+        {
+            foreach (Transform child in gameObject.transform)
+            {
+                child.gameObject.SetActive(active);
+            }
         }
     }
 }

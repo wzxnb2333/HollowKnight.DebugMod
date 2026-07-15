@@ -30,7 +30,7 @@ namespace DebugMod
         public static SaveState quickState;
         public static bool inSelectSlotState = false;   // a mutex, in practice?
         public static int currentStateSlot = -1;
-        public static readonly string saveStatesBaseDirectory = Path.Combine(DebugMod.settings.ModBaseDirectory, "Savestates Current Patch");
+        public static readonly string saveStatesBaseDirectory = Path.Combine(DebugMod.settings.ModBaseDirectory, "Savestates 1.4.3.2");
         public static string path = Path.Combine(saveStatesBaseDirectory, "0"); // initialize to page 0, this gets read and updated by callbacks during runtime.
         public static string currentStateOperation = null;
 
@@ -79,42 +79,24 @@ namespace DebugMod
         #region saving
         public void SaveSaveState(SaveStateType stateType)
         {
-            if (!SaveState.loadingSavestate)
-            {
-                switch (stateType)
-                {
-                    case SaveStateType.Memory:
-                        quickState.SaveTempState();
-                        break;
-                    case SaveStateType.File or SaveStateType.SkipOne:
-                        if (!inSelectSlotState)
-                        {
-                            RefreshStateMenu();
-                            GameManager.instance.StartCoroutine(SelectSlot(true, stateType));
-                        }
-                        break;
-                }
-            }
-            else if (DebugMod.overrideLoadLockout)
-            {
-                Console.AddLine("Attempting Savestate Load Override");
-                switch (stateType)
-                {
-                    case SaveStateType.Memory:
-                        quickState.SaveTempState();
-                        break;
-                    case SaveStateType.File or SaveStateType.SkipOne:
-                        if (!inSelectSlotState)
-                        {
-                            RefreshStateMenu();
-                            GameManager.instance.StartCoroutine(SelectSlot(true, stateType));
-                        }
-                        break;
-                }
-            }
-            else
+            if (SaveState.loadingSavestate)
             {
                 Console.AddLine("Cannot save new states while loading");
+                return;
+            }
+
+            switch (stateType)
+            {
+                case SaveStateType.Memory:
+                    quickState.SaveTempState();
+                    break;
+                case SaveStateType.File or SaveStateType.SkipOne:
+                    if (!inSelectSlotState)
+                    {
+                        RefreshStateMenu();
+                        GameManager.instance.StartCoroutine(SelectSlot(true, stateType));
+                    }
+                    break;
             }
         }
 
@@ -123,29 +105,32 @@ namespace DebugMod
         #region loading
 
         //loadDuped is used by external mods
-        public void LoadSaveState(SaveStateType stateType, bool loadDuped = false, string operationName = null)
+        public bool LoadSaveState(SaveStateType stateType, bool loadDuped = false, string operationName = null)
         {
             switch (stateType)
             {
                 case SaveStateType.Memory:
                     if (quickState.IsSet())
                     {
-                        quickState.LoadTempState(loadDuped);
+                        return quickState.LoadTempState(loadDuped);
                     }
-                    else
-                    {
-                        Console.AddLine("No save state active");
-                    }
-                    break;
+                    Console.AddLine("No save state active");
+                    return false;
                 case SaveStateType.File or SaveStateType.SkipOne:
+                    if (SaveState.loadingSavestate)
+                    {
+                        Console.AddLine("Cannot select a savestate while another load is active");
+                        return false;
+                    }
                     if (!inSelectSlotState)
                     {
                         RefreshStateMenu();
                         GameManager.instance.StartCoroutine(SelectSlot(false, stateType, loadDuped, operationName));
+                        return true;
                     }
-                    break;
+                    return false;
                 default:
-                    break;
+                    return false;
             }
         }
 
@@ -216,6 +201,12 @@ namespace DebugMod
         // Todo: cleanup Adds and Removes, because used to C++ :)
         private void SaveCoroHelper(SaveStateType stateType)
         {
+            if (SaveState.loadingSavestate)
+            {
+                Console.AddLine("Cannot save new states while loading");
+                return;
+            }
+
             switch (stateType)
             {
                 case SaveStateType.File:
@@ -247,6 +238,12 @@ namespace DebugMod
         //loadDuped is used by external mods
         private void LoadCoroHelper(SaveStateType stateType, bool loadDuped)
         {
+            if (SaveState.loadingSavestate)
+            {
+                Console.AddLine("Cannot replace the quickslot while another load is active");
+                return;
+            }
+
             switch (stateType)
             {
                 case SaveStateType.File:
@@ -306,6 +303,12 @@ namespace DebugMod
 
         internal void ReadFileSlotToQuickState(int slot)
         {
+            if (SaveState.loadingSavestate)
+            {
+                Console.AddLine("Cannot replace the quickslot while another load is active");
+                return;
+            }
+
             if (slot < 0 || slot >= maxSaveStates ||
                 !saveStateFiles.TryGetValue(slot, out SaveState state) || !state.IsSet())
             {

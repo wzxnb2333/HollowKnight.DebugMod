@@ -1,24 +1,10 @@
 ﻿using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics.Contracts;
-using System.Drawing.Text;
-using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Security.Claims;
-using DebugMod.Hitbox;
-using GlobalEnums;
 using HutongGames.PlayMaker;
-using HutongGames.PlayMaker.Actions;
-using IL.HutongGames.PlayMaker.Actions;
 using Modding;
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.SceneManagement;
-using TeamCherry;
-using USceneManager = UnityEngine.SceneManagement.SceneManager;
-using On.HutongGames.PlayMaker.Actions;
 using static DebugMod.SaveState;
 
 namespace DebugMod
@@ -35,11 +21,11 @@ namespace DebugMod
             "Boss Sequence Tier 4 (BossSequence)",
             "Boss Sequence Tier 5 (BossSequence)",
         };     
-        public static (string SequenceName, int BossIndex) SavePanthScene(string scene)
+        public static RoomSpecific.RoomSpecificData SavePanthScene(string scene)
         {
             int BossIndex = BossSequenceController.BossIndex;
             BossSequence sequence = ReflectionHelper.GetField<BossSequence>(typeof(BossSequenceController), "currentSequence");
-            return (sequence.ToString(), BossIndex);
+            return new RoomSpecific.RoomSpecificData(sequence.ToString(), BossIndex);
         }
 
         public static void LoadPanthScene(string SequenceName, int BossIndex)

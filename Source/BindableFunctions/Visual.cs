@@ -11,7 +11,6 @@ using GlobalEnums;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 using Modding;
-using Newtonsoft.Json;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using USceneManager = UnityEngine.SceneManagement.SceneManager;
@@ -194,10 +193,10 @@ namespace DebugMod
         {
             if (cursorOverrideActive) return;
 
-            On.InputHandler.SetCursorVisible -= CursorDisplayActive;
-            On.InputHandler.SetCursorVisible += CursorDisplayActive;
-            ModHooks.CursorHook -= CursorDisplayActive;
-            ModHooks.CursorHook += CursorDisplayActive;
+            On.InputHandler.OnGUI -= CursorDisplayActive;
+            On.InputHandler.OnGUI += CursorDisplayActive;
+            ModHooks.Instance.CursorHook -= CursorDisplayActive;
+            ModHooks.Instance.CursorHook += CursorDisplayActive;
             cursorOverrideActive = true;
         }
 
@@ -205,14 +204,15 @@ namespace DebugMod
         {
             if (!cursorOverrideActive) return;
 
-            On.InputHandler.SetCursorVisible -= CursorDisplayActive;
-            ModHooks.CursorHook -= CursorDisplayActive;
+            On.InputHandler.OnGUI -= CursorDisplayActive;
+            ModHooks.Instance.CursorHook -= CursorDisplayActive;
             cursorOverrideActive = false;
         }
 
-        private static void CursorDisplayActive(On.InputHandler.orig_SetCursorVisible orig, InputHandler self, bool value)
+        private static void CursorDisplayActive(On.InputHandler.orig_OnGUI orig, InputHandler self)
         {
-            orig(self, true);
+            orig(self);
+            Cursor.visible = true;
         }
 
         private static void CursorDisplayActive()

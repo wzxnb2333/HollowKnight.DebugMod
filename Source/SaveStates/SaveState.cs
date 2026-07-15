@@ -1,16 +1,12 @@
 ﻿using System;
 using System.Collections;
-using System.Drawing.Text;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Security.Claims;
 using DebugMod.Hitbox;
 using GlobalEnums;
 using HutongGames.PlayMaker;
-using HutongGames.PlayMaker.Actions;
 using Modding;
-using On;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using USceneManager = UnityEngine.SceneManagement.SceneManager;
@@ -113,8 +109,8 @@ namespace DebugMod
             try
             {
                 var roomSpecificData = RoomSpecific.SaveRoomSpecific(data.saveScene);
-                data.roomSpecificOptions = roomSpecificData.value ?? 0.ToString();
-                data.specialIndex = roomSpecificData.index;
+                data.roomSpecificOptions = roomSpecificData.Value ?? "0";
+                data.specialIndex = roomSpecificData.Index;
             }
             catch (Exception e)
             {
@@ -167,24 +163,34 @@ namespace DebugMod
         #region loading
 
         //loadDuped is used by external mods
-        public void LoadTempState(bool loadDuped = false)
+        public bool LoadTempState(bool loadDuped = false)
         {
-            if (!PlayerDeathWatcher.playerDead && 
-                !HeroController.instance.cState.transitioning && 
-                HeroController.instance.transform.parent == null && // checks if in elevator/conveyor
-                !loadingSavestate)
+            if (loadingSavestate)
             {
-                GameManager.instance.StartCoroutine(LoadStateCoro(loadDuped));
+                Console.AddLine("Cannot load a savestate while another load is active");
+                return false;
             }
-            else if (DebugMod.overrideLoadLockout)
+
+            if (data.savedPd == null || string.IsNullOrEmpty(data.saveScene))
             {
-                Console.AddLine("Attempting Savestate Load Override");
-                GameManager.instance.StartCoroutine(LoadStateCoro(loadDuped));
+                Console.AddLine("No savestate data is available to load");
+                return false;
             }
-            else
+
+            bool blocked = PlayerDeathWatcher.playerDead ||
+                HeroController.instance.cState.transitioning ||
+                HeroController.instance.transform.parent != null;
+            if (blocked && !DebugMod.overrideLoadLockout)
             {
                 Console.AddLine("SaveStates cannot be loaded when dead, transitioning, or on elevators");
+                return false;
             }
+
+            if (blocked) Console.AddLine("Attempting Savestate Load Override");
+
+            loadingSavestate = true;
+            GameManager.instance.StartCoroutine(LoadStateCoro(loadDuped));
+            return true;
         }
 
         //loadDuped is used by external mods
@@ -226,23 +232,16 @@ namespace DebugMod
         //loadDuped is used by external mods
         private IEnumerator LoadStateCoro(bool loadDuped)
         {
-            if (data.savedPd == null || string.IsNullOrEmpty(data.saveScene))
-            {
-                Console.AddLine("No savestate data is available to load");
-                yield break;
-            }
-
-            //var used to prevent saves/loads, double save/loads softlock in menderbug, double load, black screen, etc
-            loadingSavestate = true;
             bool stateondeath = DebugMod.stateOnDeath;
-            DebugMod.stateOnDeath = false;
-
-            //prevents silly things from happening
-            Time.timeScale = 0;
-
-            //timer for loading savestates
             System.Diagnostics.Stopwatch loadingStateTimer = new System.Diagnostics.Stopwatch();
             loadingStateTimer.Start();
+
+            try
+            {
+                DebugMod.stateOnDeath = false;
+
+                //prevents silly things from happening
+                Time.timeScale = 0;
 
             //setup panth stuff since it wants to be loaded one room ahead of time
             if (PanthSaveState.panthSequences.Contains(data.roomSpecificOptions) && (data.saveScene != "GG_Atrium") &&  (data.saveScene != "GG_Atrium_Roof"))
@@ -292,10 +291,11 @@ namespace DebugMod
 
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(data.savedPd), PlayerData.instance);
 
-            SceneWatcher.LoadedSceneInfo[] sceneData = data
-                .loadedScenes
-                .Zip(data.loadedSceneActiveScenes, (name, gameplay) => new SceneWatcher.LoadedSceneInfo(name, gameplay))
-                .ToArray();
+            SceneWatcher.LoadedSceneInfo[] sceneData = new SceneWatcher.LoadedSceneInfo[data.loadedScenes.Length];
+            for (int i = 0; i < sceneData.Length; i++)
+            {
+                sceneData[i] = new SceneWatcher.LoadedSceneInfo(data.loadedScenes[i], data.loadedSceneActiveScenes[i]);
+            }
 
             sceneData[0].LoadHook();
 
@@ -385,7 +385,6 @@ namespace DebugMod
             HeroController.instance.GetComponent<Rigidbody2D>().isKinematic = data.isKinematized;
 
             loadingStateTimer.Stop();
-            loadingSavestate = false;
 
             if (loadDuped && DebugMod.settings.ShowHitBoxes > 0)
             {
@@ -411,7 +410,7 @@ namespace DebugMod
                 GameManager.instance.FadeSceneIn();
                 GameManager.instance.isPaused = false;
                 GameCameras.instance.ResumeCameraShake();
-                if (HeroController.SilentInstance != null)
+                if (HeroController.instance != null)
                 {
                     HeroController.instance.UnPause();
                 }
@@ -425,12 +424,16 @@ namespace DebugMod
             
             if (isPanthState) yield return PanthSaveState.SetupPanthTransition();
 
-            //set timescale back
-            Time.timeScale = DebugMod.CurrentTimeScale;
-            DebugMod.stateOnDeath = stateondeath;
-
-            Console.AddLine("Loaded savestate in " + loadingStateTime.ToString(@"ss\.fff") + "s");
-
+            Console.AddLine("Loaded savestate in " +
+                string.Format("{0:00}.{1:000}", (int)loadingStateTime.TotalSeconds, loadingStateTime.Milliseconds) + "s");
+            }
+            finally
+            {
+                Time.timeScale = DebugMod.CurrentTimeScale;
+                DebugMod.stateOnDeath = stateondeath;
+                isPanthState = false;
+                loadingSavestate = false;
+            }
         }
         
         //these are toggleable, as they will prevent glitches from persisting
@@ -458,7 +461,7 @@ namespace DebugMod
             //bench storage
             GameManager.instance.SetPlayerDataBool(nameof(PlayerData.atBench), false);
 
-            if (HeroController.SilentInstance != null)
+            if (HeroController.instance != null)
             {
                 if (HeroController.instance.cState.onConveyor || HeroController.instance.cState.onConveyorV || HeroController.instance.cState.inConveyorZone)
                 {

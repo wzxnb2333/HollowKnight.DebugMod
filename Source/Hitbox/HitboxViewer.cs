@@ -16,7 +16,7 @@ namespace DebugMod.Hitbox
             UnityEngine.SceneManagement.SceneManager.activeSceneChanged += CreateHitboxRender;
             
             
-            ModHooks.ColliderCreateHook += UpdateHitboxRender;
+            ModHooks.Instance.ColliderCreateHook += UpdateHitboxRender;
 
             CreateHitboxRender();
             State = DebugMod.settings.ShowHitBoxes;
@@ -27,7 +27,7 @@ namespace DebugMod.Hitbox
             State = 0;
             UnityEngine.SceneManagement.SceneManager.activeSceneChanged -= CreateHitboxRender;
             
-            ModHooks.ColliderCreateHook -= UpdateHitboxRender;
+            ModHooks.Instance.ColliderCreateHook -= UpdateHitboxRender;
             DestroyHitboxRender();
         }
 

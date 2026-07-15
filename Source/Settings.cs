@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
+using Modding;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using UnityEngine;
@@ -15,7 +16,7 @@ namespace DebugMod
     }
 
     //Empty class required for DebugMod class definition
-    public class SaveSettings {}
+    public class SaveSettings : ModSettings {}
 
     [Serializable]
     public class KeyBinds
@@ -23,7 +24,7 @@ namespace DebugMod
         public Dictionary<string, string> binds_to_file = new Dictionary<string, string>();
     }
     
-    public class GlobalSettings
+    public class GlobalSettings : ModSettings
     {
         //Save members
         [JsonProperty(ItemConverterType = typeof(StringEnumConverter))]

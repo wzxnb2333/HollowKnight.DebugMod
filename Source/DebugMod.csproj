@@ -10,7 +10,7 @@
     <EnableSourceLink>false</EnableSourceLink>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <LangVersion>latest</LangVersion>
-    <TargetFramework>net472</TargetFramework>
+    <TargetFramework>net35</TargetFramework>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>CS1591</NoWarn>
     <Nullable>enable</Nullable>
@@ -29,15 +29,6 @@
     <ItemGroup>
         <Reference Include="Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
           <HintPath>$(HollowKnightFolder)\Assembly-CSharp.dll</HintPath>
-        </Reference>
-        <Reference Include="Mono.Cecil, Version=0.11.3.0, Culture=neutral, PublicKeyToken=50cebf1cceb9d05e">
-          <HintPath>$(HollowKnightFolder)\Mono.Cecil.dll</HintPath>
-        </Reference>
-        <Reference Include="MonoMod.RuntimeDetour, Version=21.4.29.1, Culture=neutral, PublicKeyToken=null">
-          <HintPath>$(HollowKnightFolder)\MonoMod.RuntimeDetour.dll</HintPath>
-        </Reference>
-        <Reference Include="MonoMod.Utils, Version=21.4.29.1, Culture=neutral, PublicKeyToken=null">
-          <HintPath>$(HollowKnightFolder)\MonoMod.Utils.dll</HintPath>
         </Reference>
         <Reference Include="PlayMaker, Version=1.6.0.0, Culture=neutral, PublicKeyToken=null">
           <HintPath>$(HollowKnightFolder)\PlayMaker.dll</HintPath>
@@ -72,20 +63,7 @@
         <Reference Include="UnityEngine.UIModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
           <HintPath>$(HollowKnightFolder)\UnityEngine.UIModule.dll</HintPath>
         </Reference>
-		
-        <Reference Include="MMHOOK_Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
-            <HintPath>$(HollowKnightFolder)\MMHOOK_Assembly-CSharp.dll</HintPath>
-        </Reference>
-        <Reference Include="Newtonsoft.Json, Version=11.0.0.0, Culture=neutral, PublicKeyToken=null">
-            <HintPath>$(HollowKnightFolder)\Newtonsoft.Json.dll</HintPath>
-        </Reference>
-        <Reference Include="UnityEngine.InputLegacyModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
-            <HintPath>$(HollowKnightFolder)\UnityEngine.InputLegacyModule.dll</HintPath>
-        </Reference>
-        <Reference Include="netstandard, Version=2.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51">
-            <HintPath>$(HollowKnightFolder)\netstandard.dll</HintPath>
-        </Reference>
-        <Reference Include="mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089">
+        <Reference Include="mscorlib, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089">
             <HintPath>$(HollowKnightFolder)\mscorlib.dll</HintPath>
         </Reference>
     </ItemGroup>
@@ -93,14 +71,14 @@
   <Target Name="CopyMod" AfterTargets="Build"
           Condition="'$(Configuration)' == 'Release' and '$(OutputDirectory)' != ''">
     <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb;$(TargetDir)$(TargetName).xml"
-          DestinationFolder="$(OutputDirectory)\$(TargetName)"
+          DestinationFolder="$(OutputDirectory)"
           SkipUnchangedFiles="true" />
   </Target>
 
   <Target Name="CreateReleaseZip" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
     <PropertyGroup>
       <ReleaseStagingDirectory>$(MSBuildProjectDirectory)\Output</ReleaseStagingDirectory>
-      <ReleaseArchive>$(MSBuildProjectDirectory)\DebugMod-Legacy-1.5.78.zip</ReleaseArchive>
+      <ReleaseArchive>$(MSBuildProjectDirectory)\DebugMod-Legacy-1.4.3.2.zip</ReleaseArchive>
     </PropertyGroup>
     <RemoveDir Directories="$(ReleaseStagingDirectory)" />
     <MakeDir Directories="$(ReleaseStagingDirectory)" />

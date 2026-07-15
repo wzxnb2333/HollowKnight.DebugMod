@@ -127,14 +127,18 @@ namespace DebugMod.UI
             }
 
             AppendActionGrid(builder,
-                ("Load Savestate On Death", (Action)BindableFunctions.LoadStateOnDeath, (Func<bool>)(() => DebugMod.stateOnDeath)),
-                ("Override Lockout", BindableFunctions.OverrideLoadLockout, () => DebugMod.overrideLoadLockout),
-                ("SETTING_SAVESTATE_FIXES", () => DebugMod.settings.SaveStateGlitchFixes = !DebugMod.settings.SaveStateGlitchFixes,
+                new SaveAction("Load Savestate On Death", BindableFunctions.LoadStateOnDeath,
+                    () => DebugMod.stateOnDeath),
+                new SaveAction("Override Lockout", BindableFunctions.OverrideLoadLockout,
+                    () => DebugMod.overrideLoadLockout),
+                new SaveAction("SETTING_SAVESTATE_FIXES",
+                    () => DebugMod.settings.SaveStateGlitchFixes = !DebugMod.settings.SaveStateGlitchFixes,
                     () => DebugMod.settings.SaveStateGlitchFixes),
-                ("SETTING_NUMPAD_SAVESTATES", () => DebugMod.SetNumPadForSaveStates(!DebugMod.settings.NumPadForSaveStates),
+                new SaveAction("SETTING_NUMPAD_SAVESTATES",
+                    () => DebugMod.SetNumPadForSaveStates(!DebugMod.settings.NumPadForSaveStates),
                     () => DebugMod.settings.NumPadForSaveStates),
-                ("SETTING_RESET_STATE", BindableFunctions.Reset, null),
-                ("SETTING_RESET_KEYBINDS", DebugMod.ResetKeyBinds, null));
+                new SaveAction("SETTING_RESET_STATE", BindableFunctions.Reset, null),
+                new SaveAction("SETTING_RESET_KEYBINDS", DebugMod.ResetKeyBinds, null));
 
             builder.Build();
             Size = expanded.Size;
@@ -245,7 +249,7 @@ namespace DebugMod.UI
         }
 
         private static void AppendActionGrid(PanelBuilder builder,
-            params (string label, Action action, Func<bool> state)[] actions)
+            params SaveAction[] actions)
         {
             const int columns = 2;
             for (int index = 0; index < actions.Length; index += columns)
@@ -266,11 +270,11 @@ namespace DebugMod.UI
                         continue;
                     }
 
-                    (string label, Action action, Func<bool> state) item = actions[actionIndex];
-                    CanvasButton button = row.AppendFixed(new CanvasButton(item.label), cellWidth);
-                    button.Text.Text = Localization.Get(item.label);
-                    button.OnClicked += () => Run(item.label, item.action);
-                    if (item.state != null) button.OnUpdate += () => button.Toggled = item.state();
+                    SaveAction item = actions[actionIndex];
+                    CanvasButton button = row.AppendFixed(new CanvasButton(item.Label), cellWidth);
+                    button.Text.Text = Localization.Get(item.Label);
+                    button.OnClicked += () => Run(item.Label, item.Action);
+                    if (item.State != null) button.OnUpdate += () => button.Toggled = item.State();
                 }
             }
         }
@@ -322,6 +326,20 @@ namespace DebugMod.UI
             foreach (KeyValuePair<int, string[]> pair in SaveStateManager.GetSaveStatesInfo())
             {
                 _saveSlotInfo[pair.Key] = pair.Value;
+            }
+        }
+
+        private sealed class SaveAction
+        {
+            internal readonly string Label;
+            internal readonly Action Action;
+            internal readonly Func<bool> State;
+
+            internal SaveAction(string label, Action action, Func<bool> state)
+            {
+                Label = label;
+                Action = action;
+                State = state;
             }
         }
     }

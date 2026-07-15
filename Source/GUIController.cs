@@ -308,15 +308,15 @@ namespace DebugMod
                         try
                         {
                             //cat, allowLock, the method
-                            (string, bool, Action) methodData;
+                            BindableAction methodData;
                             
-                            if (DebugMod.bindMethods.TryGetValue(bindName, out methodData) 
-                                || DebugMod.AdditionalBindMethods.TryGetValue(bindName, out methodData))
+                            if (DebugMod.AdditionalBindMethods.TryGetValue(bindName, out methodData)
+                                || DebugMod.bindMethods.TryGetValue(bindName, out methodData))
                             {
                                 //run if not locked or locked but bind doesnt allow locks
-                                if (!DebugMod.KeyBindLock || DebugMod.KeyBindLock && !methodData.Item2)
+                                if (!DebugMod.KeyBindLock || DebugMod.KeyBindLock && !methodData.allowLock)
                                 {
-                                    methodData.Item3.Invoke();
+                                    methodData.method.Invoke();
                                 }
                             }
 

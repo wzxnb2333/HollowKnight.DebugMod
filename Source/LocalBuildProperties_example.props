@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <HollowKnightFolder>C:\Path\To\Hollow Knight 1.5.78\hollow_knight_Data\Managed</HollowKnightFolder>
-    <OutputDirectory>C:\Path\To\Hollow Knight 1.5.78\hollow_knight_Data\Managed\Mods</OutputDirectory>
+    <HollowKnightFolder>C:\Path\To\Hollow Knight 1.4.3.2\hollow_knight_Data\Managed</HollowKnightFolder>
+    <OutputDirectory>C:\Path\To\Hollow Knight 1.4.3.2\hollow_knight_Data\Managed\Mods</OutputDirectory>
   </PropertyGroup>
 </Project>

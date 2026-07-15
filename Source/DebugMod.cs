@@ -16,11 +16,24 @@ using JetBrains.Annotations;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
-using System.Security.Policy;
 
 namespace DebugMod
 {
-    public class DebugMod : Mod, IGlobalSettings<GlobalSettings>, ILocalSettings<SaveSettings>, ICustomMenuMod
+    internal struct BindableAction
+    {
+        internal readonly string category;
+        internal readonly bool allowLock;
+        internal readonly Action method;
+
+        internal BindableAction(string category, bool allowLock, Action method)
+        {
+            this.category = category;
+            this.allowLock = allowLock;
+            this.method = method;
+        }
+    }
+
+    public class DebugMod : Mod<SaveSettings, GlobalSettings>
     {
         public override string GetVersion()
         {
@@ -34,7 +47,7 @@ namespace DebugMod
 
             string hash = BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
 
-            return $"{ver}-legacy-1.5.78-{hash.Substring(0, 6)}";
+            return $"{ver}-legacy-1.4.3.2-{hash.Substring(0, 6)}";
         }
 
         private static GameManager _gm;
@@ -67,20 +80,17 @@ namespace DebugMod
 
         //internal static int NailDamage;
         
-        public static GlobalSettings settings { get; set; } = new GlobalSettings();
-        public void OnLoadGlobal(GlobalSettings s)
+        private static GlobalSettings _settings = new GlobalSettings();
+
+        public static GlobalSettings settings
         {
-            DebugMod.settings = s ?? new GlobalSettings();
-            if (settings.binds is null)
+            get { return _settings; }
+            set
             {
-                settings.binds = new();
-                DebugMod.ResetKeyBinds();
+                _settings = value ?? new GlobalSettings();
+                if (instance != null) instance.GlobalSettings = _settings;
             }
         }
-        public GlobalSettings OnSaveGlobal() => DebugMod.settings;
-        public SaveSettings LocalSaveData { get; set; } = new SaveSettings();
-        public void OnLoadLocal(SaveSettings s) => this.LocalSaveData = s;
-        public SaveSettings OnSaveLocal() => this.LocalSaveData;
 
         private static float _loadTime;
         private static float _unloadTime;
@@ -107,8 +117,8 @@ namespace DebugMod
         internal static GameObject Panth4Prefab;
         internal static GameObject Panth5Prefab;
 
-        internal static Dictionary<string, (string category, bool allowLock, Action method)> bindMethods = new();
-        internal static Dictionary<string, (string category, bool allowLock, Action method)> AdditionalBindMethods = new();
+        internal static Dictionary<string, BindableAction> bindMethods = new Dictionary<string, BindableAction>();
+        internal static Dictionary<string, BindableAction> AdditionalBindMethods = new Dictionary<string, BindableAction>();
         internal static readonly Dictionary<string, List<TopMenuButton>> AdditionalTopMenuContent = new();
 
         internal static Dictionary<KeyCode, int> alphaKeyDict = new Dictionary<KeyCode, int>();
@@ -118,6 +128,7 @@ namespace DebugMod
         
         public override void Initialize()
         {
+            settings = GlobalSettings;
             instance.Log("Initializing");
 
             float startTime = Time.realtimeSinceStartup;
@@ -135,7 +146,7 @@ namespace DebugMod
                     string cat = attr.category;
                     bool allowLock = attr.allowLock;
 
-                    bindMethods.Add(name, (cat, allowLock, (Action)Delegate.CreateDelegate(typeof(Action), method)));
+                    bindMethods.Add(name, new BindableAction(cat, allowLock, (Action)Delegate.CreateDelegate(typeof(Action), method)));
                 }
             }
             
@@ -175,14 +186,14 @@ namespace DebugMod
             Object.DontDestroyOnLoad(UIObj);
             
             saveStateManager = new SaveStateManager();
-            ModHooks.AfterSavegameLoadHook += LoadCharacter;
+            ModHooks.Instance.AfterSavegameLoadHook += LoadCharacter;
 
-            //ModHooks.HitInstanceHook += DoDamage;
-            
-            ModHooks.NewGameHook += NewCharacter;
-            ModHooks.BeforeSceneLoadHook += OnLevelUnload;
-            ModHooks.TakeHealthHook += PlayerDamaged;
-            ModHooks.ApplicationQuitHook += SaveSettings;
+            //ModHooks.Instance.HitInstanceHook += DoDamage;
+
+            ModHooks.Instance.NewGameHook += NewCharacter;
+            ModHooks.Instance.BeforeSceneLoadHook += OnLevelUnload;
+            ModHooks.Instance.TakeHealthHook += PlayerDamaged;
+            ModHooks.Instance.ApplicationQuitHook += PersistSettings;
 
             //hooks needed for savestate fixes
             On.HeroController.HazardRespawn += OnHazardRespawn;
@@ -313,7 +324,7 @@ namespace DebugMod
         {
             settings.NumPadForSaveStates = enabled;
             RebuildSaveSlotKeys();
-            instance?.SaveSettings();
+            instance?.PersistSettings();
         }
 
         private static void RebuildSaveSlotKeys()
@@ -336,7 +347,7 @@ namespace DebugMod
             settings.binds.Remove(oldName);
         }
 
-        private void SaveSettings()
+        private void PersistSettings()
         {
             SaveGlobalSettings();
             instance.Log("Saved");
@@ -359,9 +370,10 @@ namespace DebugMod
         {
 
             int damage = infiniteHP ? 0 : damageAmount;
-            if (stateOnDeath && (PlayerData.instance.health - damage <= 0))
+            if (stateOnDeath &&
+                PlayerData.instance.health - damage <= 0 &&
+                saveStateManager.LoadSaveState(SaveStateType.Memory))
             {
-                saveStateManager.LoadSaveState(SaveStateType.Memory);
                 Console.AddLine("Lethal damage prevented, savestate loading");
                 return 0;
             }
@@ -475,7 +487,7 @@ namespace DebugMod
         [PublicAPI]
         public static void AddTopMenuContent(string MenuName, List<TopMenuButton> ButtonList)
         {
-            if (string.IsNullOrWhiteSpace(MenuName)) throw new ArgumentException("Menu name is required", nameof(MenuName));
+            if (string.IsNullOrEmpty(MenuName) || MenuName.Trim().Length == 0) throw new ArgumentException("Menu name is required", nameof(MenuName));
             if (ButtonList == null) throw new ArgumentNullException(nameof(ButtonList));
 
             if (!AdditionalTopMenuContent.TryGetValue(MenuName, out List<TopMenuButton> buttons))
@@ -496,14 +508,16 @@ namespace DebugMod
             bool added = false;
             foreach (MethodInfo method in BindableFunctionsClass.GetMethods(BindingFlags.Public | BindingFlags.Static))
             {
-                if (method.GetCustomAttribute<BindableMethod>(false) is BindableMethod attr)
+                object[] attributes = method.GetCustomAttributes(typeof(BindableMethod), false);
+                if (attributes.Length > 0)
                 {
+                    BindableMethod attr = (BindableMethod)attributes[0];
                     string name = attr.name;
                     string cat = attr.category;
                     bool allowLock = attr.allowLock;
 
                     instance.Log($"Recieved Action: {name} (from {BindableFunctionsClass.Name})");
-                    AdditionalBindMethods.Add(name, (cat, allowLock, (Action)Delegate.CreateDelegate(typeof(Action), method)));
+                    AdditionalBindMethods.Add(name, new BindableAction(cat, allowLock, (Action)Delegate.CreateDelegate(typeof(Action), method)));
                     added = true;
                 }
             }
@@ -527,7 +541,7 @@ namespace DebugMod
         public static void AddActionToKeyBindList(Action method, string name, string category, bool allowLock)
         {
             instance.Log($"Received Action: {name}");
-            AdditionalBindMethods.Add(name, (category, allowLock, method));
+            AdditionalBindMethods.Add(name, new BindableAction(category, allowLock, method));
             GUIController.RequestMenuRebuild();
         }
 
@@ -535,15 +549,9 @@ namespace DebugMod
         {
             if (settings.UiLanguage == mode) return;
             settings.UiLanguage = mode;
-            instance?.SaveSettings();
+            instance?.PersistSettings();
             GUIController.RequestMenuRebuild();
         }
-
-
-        public MenuScreen GetMenuScreen(MenuScreen modListMenu, ModToggleDelegates? toggleDelegates) =>
-            ModMenu.CreateMenuScreen(modListMenu).Build();
-
-        public bool ToggleButtonInsideMenu => false;
     }
 
 

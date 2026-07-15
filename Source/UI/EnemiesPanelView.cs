@@ -80,7 +80,7 @@ namespace DebugMod.UI
                 status.Alignment = TextAnchor.MiddleLeft;
             }
 
-            Refresh(Array.Empty<EnemyData>());
+            Refresh(new EnemyData[0]);
         }
 
         private static CanvasButton AddHeaderButton(PanelBuilder row, string name, string label,
@@ -134,7 +134,7 @@ namespace DebugMod.UI
             if (UICommon.images.TryGetValue(name, out Texture2D texture)) button.SetImage(texture);
         }
 
-        public void Refresh(IReadOnlyList<EnemyData> enemies)
+        public void Refresh(IList<EnemyData> enemies)
         {
             int shown = Math.Min(enemies.Count, listings.Count);
             for (int i = 0; i < listings.Count; i++)

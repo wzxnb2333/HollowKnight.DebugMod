@@ -10,12 +10,9 @@ using GlobalEnums;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 using Modding;
-using Newtonsoft.Json;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using USceneManager = UnityEngine.SceneManagement.SceneManager;
-using Modding.Utils;
-using System.ComponentModel;
 
 namespace DebugMod
 {
@@ -230,16 +227,23 @@ namespace DebugMod
             {
                 if (GameManager.instance.GetComponent<TimeScale>() == null)
                     GameManager.instance.gameObject.AddComponent<TimeScale>();
-                Time.timeScale = 0f;
                 TimeScaleDuringFrameAdvance = DebugMod.CurrentTimeScale;
-                DebugMod.CurrentTimeScale = 0;
+                TimeScale.SetMultiplier(0f);
                 DebugMod.TimeScaleActive = true;
                 Console.AddLine("Starting frame by frame advance on keybind press");
             }
             else
             {
-                DebugMod.CurrentTimeScale = TimeScaleDuringFrameAdvance;
-                Time.timeScale = DebugMod.CurrentTimeScale;
+                TimeScale.SetMultiplier(TimeScaleDuringFrameAdvance);
+                DebugMod.TimeScaleActive = Math.Abs(TimeScaleDuringFrameAdvance - 1f) > Mathf.Epsilon;
+                if (!DebugMod.TimeScaleActive)
+                {
+                    TimeScale timeScale = GameManager.instance.GetComponent<TimeScale>();
+                    if (timeScale != null)
+                    {
+                        timeScale.ScheduleDestroyIfInactive();
+                    }
+                }
                 Console.AddLine("Stopping frame by frame advance on keybind press");
             }
         }

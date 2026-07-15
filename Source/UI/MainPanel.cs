@@ -258,7 +258,7 @@ namespace DebugMod.UI
             button.OnClicked += () => DebugMod.SetUiLanguage(mode);
         }
 
-        private void AppendActionGrid(IReadOnlyList<ActionEntry> actions)
+        private void AppendActionGrid(IList<ActionEntry> actions)
         {
             const int columns = 2;
             for (int index = 0; index < actions.Count; index += columns)
@@ -320,7 +320,8 @@ namespace DebugMod.UI
                         {
                             button.RemoveText();
                             button.SetImage(imageButton.ButtonImage);
-                            button.OnClicked += () => imageButton.ClickedFunction?.Invoke(imageButton.ButtonImage.name);
+                            button.OnClicked += () => imageButton.ClickedFunction?.Invoke(
+                                imageButton.ButtonImage.name + " " + buttonIndex);
                         }
                         else
                         {
@@ -458,12 +459,12 @@ namespace DebugMod.UI
         private static List<ActionEntry> GetAllActions()
         {
             Dictionary<string, ActionEntry> actions = new Dictionary<string, ActionEntry>();
-            foreach (KeyValuePair<string, (string category, bool allowLock, Action method)> pair in DebugMod.bindMethods)
+            foreach (KeyValuePair<string, BindableAction> pair in DebugMod.bindMethods)
             {
                 actions[pair.Key] = new ActionEntry(pair.Key, pair.Value.category, pair.Value.allowLock, pair.Value.method);
             }
 
-            foreach (KeyValuePair<string, (string category, bool allowLock, Action method)> pair in DebugMod.AdditionalBindMethods)
+            foreach (KeyValuePair<string, BindableAction> pair in DebugMod.AdditionalBindMethods)
             {
                 actions[pair.Key] = new ActionEntry(pair.Key, pair.Value.category, pair.Value.allowLock, pair.Value.method);
             }

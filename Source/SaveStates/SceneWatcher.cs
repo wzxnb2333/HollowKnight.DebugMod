@@ -28,8 +28,8 @@ namespace DebugMod
 
         public static void Init()
         {
-            scenesWithManager = new();
-            scenes = new();
+            scenesWithManager = new Dictionary<Scene, int>();
+            scenes = new List<LoadedSceneInfo>();
 
             for (int i = 0; i < USceneManager.sceneCount; i++)
                 AddScene(USceneManager.GetSceneAt(i), LoadSceneMode.Additive, false);

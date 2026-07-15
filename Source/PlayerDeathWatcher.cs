@@ -4,7 +4,7 @@
     {
         static PlayerDeathWatcher()
         {
-            Modding.ModHooks.BeforePlayerDeadHook += SetPlayerDead;
+            Modding.ModHooks.Instance.BeforePlayerDeadHook += SetPlayerDead;
         }
 
         public static bool playerDead;

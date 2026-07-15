@@ -153,6 +153,12 @@ public abstract class CanvasNode
         NodeRef nodeRef = gameObject.AddComponent<NodeRef>();
         nodeRef.node = this;
 
+        if (GetClipRect(out Rect unusedClipRect))
+        {
+            CanvasClipRaycastFilter filter = gameObject.AddComponent<CanvasClipRaycastFilter>();
+            filter.Node = this;
+        }
+
         gameObject.SetActive(ActiveSelf);
         UpdateAnchoredPosition();
         UpdateSizeDelta();
@@ -258,11 +264,20 @@ public abstract class CanvasNode
             bounds = Intersect(bounds, clipRect);
         }
 
+        if (bounds.width <= 0f || bounds.height <= 0f) return false;
+
         bounds.x--;
         bounds.y--;
         bounds.width += 2;
         bounds.height += 2;
         return bounds.Contains(Input.mousePosition);
+    }
+
+    internal bool IsPointWithinClip(Vector2 screenPoint)
+    {
+        if (!ShouldClip(out Rect clipRect)) return true;
+        clipRect.position += new Vector2(Screen.width / 2f, Screen.height / 2f);
+        return clipRect.Contains(screenPoint);
     }
 
     private static Rect Intersect(Rect a, Rect b)
@@ -271,8 +286,7 @@ public abstract class CanvasNode
         float yMin = Mathf.Max(a.yMin, b.yMin);
         float xMax = Mathf.Min(a.xMax, b.xMax);
         float yMax = Mathf.Min(a.yMax, b.yMax);
-        if (xMin > xMax) (xMin, xMax) = (xMax, xMin);
-        if (yMin > yMax) (yMin, yMax) = (yMax, yMin);
+        if (xMin >= xMax || yMin >= yMax) return new Rect(xMin, yMin, 0f, 0f);
         return new Rect(xMin, yMin, xMax - xMin, yMax - yMin);
     }
 

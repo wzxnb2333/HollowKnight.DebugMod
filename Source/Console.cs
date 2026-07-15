@@ -10,7 +10,7 @@ namespace DebugMod
     {
         private static readonly List<string> history = new List<string>();
 
-        internal static IReadOnlyList<string> History => history;
+        internal static IList<string> History => history;
 
         public static void BuildMenu(GameObject canvas)
         {
@@ -47,7 +47,7 @@ namespace DebugMod
         {
             try
             {
-                File.WriteAllLines("console.txt", history);
+                File.WriteAllLines("console.txt", history.ToArray());
                 AddLine("Written history to console.txt");
             }
             catch (Exception exception)

@@ -246,12 +246,13 @@ namespace DebugMod.UI
         private static string GetSessionTime()
         {
             TimeSpan time = TimeSpan.FromSeconds(Time.realtimeSinceStartup);
-            return time.ToString(@"hh\:mm\:ss");
+            return string.Format("{0:00}:{1:00}:{2:00}", (int)time.TotalHours, time.Minutes, time.Seconds);
         }
 
         private static string GetGameTime()
         {
-            return TimeSpan.FromSeconds(BindableFunctions.frameCounter * .02).ToString(@"mm\:ss\.ff");
+            TimeSpan time = TimeSpan.FromSeconds(BindableFunctions.frameCounter * .02);
+            return string.Format("{0:00}:{1:00}.{2:00}", time.Minutes, time.Seconds, time.Milliseconds / 10);
         }
 
         private static string GetMoveRaw()

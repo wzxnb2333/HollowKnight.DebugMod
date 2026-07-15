@@ -1,66 +1,81 @@
-# HK New DebugMod Legacy
+# Hollow Knight DebugMod Legacy 1.4.3.2
 
 [中文](#中文) | [English](#english)
 
-Hollow Knight 旧版 DebugMod，基于 [TheMulhima/HollowKnight.DebugMod](https://github.com/TheMulhima/HollowKnight.DebugMod) 继续维护。最新 Unity 6 游戏版本请使用 [wzxnb2333/HollowKnight.DebugMod](https://github.com/wzxnb2333/HollowKnight.DebugMod)。
+面向 Hollow Knight `1.4.3.2` 的 DebugMod 本地适配，基于 [TheMulhima/HollowKnight.DebugMod](https://github.com/TheMulhima/HollowKnight.DebugMod) 和现有 1.5.78 Legacy 版本继续维护。
 
-> 目前只保证 Hollow Knight `1.5.78.11833` 可用。更早版本尚未验证，不属于当前支持范围。
+> 仅支持 Hollow Knight `1.4.3.2`、Unity `2017.4.10f1`、Modding API `v60`。不要用于 1.5.78、Unity 6 或其他 Modding API 版本。
 
 ## 中文
 
-### 下载
-
-- 最新版本：[GitHub Releases](https://github.com/wzxnb2333/HK-new-debugmod-legacy/releases/latest)
-- v1.0.0：[DebugMod-Legacy-1.5.78.zip](https://github.com/wzxnb2333/HK-new-debugmod-legacy/releases/download/v1.0.0/DebugMod-Legacy-1.5.78.zip)
-- Modding API v77：[官方 Release](https://github.com/hk-modding/api/releases/tag/1.5.78.11833-77)
-
-仓库 Release 版本为 `v1.0.0`。为保留旧 DebugMod 兼容性，程序集版本继续使用 `1.4.10.5`，游戏内版本带有 `legacy-1.5.78` 标识。
-
 ### 兼容环境
 
-- 游戏：Hollow Knight `1.5.78.11833`
-- Unity：`2020.2.2f1`
-- Modding API：`v77`
-- 目标框架：`.NET Framework 4.7.2`
-- Windows API 包 SHA-256：`bc9f0db3d0916b05cd5a2420bb602fb1b239ce3ff6c289fd84bffb682fb8f1d6`
-
-此版本不能用于 Unity 6 游戏版本。更早游戏版本可能需要不同的 Modding API 和单独适配。
+- 游戏：Hollow Knight `1.4.3.2`
+- Unity：`2017.4.10f1`
+- Modding API：`1.4.3.2-60`（v60）
+- 目标框架：`.NET Framework 3.5`
+- 程序集版本：`1.4.10.5`
+- 游戏内版本：`1.4.10.5-legacy-1.4.3.2-<hash>`
+- Windows API 包：[官方 Release](https://github.com/hk-modding/api/releases/tag/1.4.3.2-60)
+- API ZIP SHA-256：`A84571DE7DD8E0EA2F2528E132359F6F37A3CD161472C104E19D0C9FEA874E51`
 
 ### 主要功能
 
-- Silksong 风格 Canvas UI：玩法、物品、键位三个标签及顶部存档工具栏。
-- English、简体中文、跟随游戏三种界面语言。
+- Silksong 风格 Canvas UI：玩法、物品、键位三个标签和顶部存档工具栏。
+- English、简体中文、跟随游戏三种语言模式。
 - 快速槽、文件槽、分页、覆盖确认、死亡恢复和跨场景存档状态。
-- 文件槽“读取”会复制到快速槽并立即加载；“存入”写入快速槽内容。
-- F2 隐藏界面后，Hitbox 和敌人覆盖层继续显示。
-- 调试界面打开时鼠标指针稳定显示，也可启用游戏内持续指针。
+- 文件槽“读取”复制到快速槽并立即加载；“存入”写入快速槽内容。
+- F2 隐藏界面后，Hitbox、敌人血条等覆盖层继续显示。
+- 面板打开及“持续显示鼠标”模式下稳定维持鼠标指针。
 - 敌人扫描、血条、碰撞箱、克隆、删除、9999 HP、控制台和信息面板。
-- 保留旧 Modding API 生命周期、神居预加载、ModInterop 和公开扩展接口。
+- 竞技场、神居预加载、Boss、Bench Storage、Collision 和 Dreamgate Invulnerability。
+- 保留 ModInterop、第三方键位、自定义信息面板、`TextButton` 和 `ImageButton` 扩展。
 
-### 安装与启动
+### 安装 Modding API v60
 
-安装前先备份游戏目录中将被覆盖的文件，以及：
+安装会替换 `Assembly-CSharp.dll`。先关闭游戏并备份：
 
 ```text
+<GAME_DIR>\hollow_knight_Data\Managed\Assembly-CSharp.dll
 %USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight
 ```
 
-1. 关闭游戏。
-2. 下载官方 `moddingapi.v77.windows.zip`，将其中内容解压到 `<LEGACY_GAME_DIR>\hollow_knight_Data\Managed` 并覆盖同名文件。
-3. 创建 `<LEGACY_GAME_DIR>\hollow_knight_Data\Managed\Mods\DebugMod`。
-4. 将 `DebugMod-Legacy-1.5.78.zip` 中的 DLL、PDB、XML 和 README 解压到该目录。
-5. 从旧版游戏目录直接启动 `hollow_knight.exe`。不要使用 Steam 库启动，否则可能打开当前正式版游戏。
+下载官方 Windows ZIP，校验 SHA-256 后解压到游戏根目录：
 
 ```powershell
-$game = '<LEGACY_GAME_DIR>'
-$api = '<PATH_TO_MODDING_API_V77_ZIP>'
-$mod = '<PATH_TO_DEBUGMOD_LEGACY_ZIP>'
+$game = 'D:\HK_ver\1432'
+$api = '<PATH_TO_API_ZIP>'
+$expected = 'A84571DE7DD8E0EA2F2528E132359F6F37A3CD161472C104E19D0C9FEA874E51'
 
-Expand-Archive -LiteralPath $api -DestinationPath "$game\hollow_knight_Data\Managed" -Force
-New-Item -ItemType Directory -Path "$game\hollow_knight_Data\Managed\Mods\DebugMod" -Force
-Expand-Archive -LiteralPath $mod -DestinationPath "$game\hollow_knight_Data\Managed\Mods\DebugMod" -Force
+if ((Get-FileHash -LiteralPath $api -Algorithm SHA256).Hash -ne $expected) {
+    throw 'Modding API v60 ZIP SHA-256 mismatch'
+}
 
-Set-Location -LiteralPath $game
+Expand-Archive -LiteralPath $api -DestinationPath $game -Force
+New-Item -ItemType Directory -Path "$game\hollow_knight_Data\Managed\Mods" -Force
+```
+
+### 安装 DebugMod
+
+Modding API v60 只扫描 `Managed\Mods` 根目录。`DebugMod.dll` 不能放进 `Mods\DebugMod` 子目录。
+
+```powershell
+$game = 'D:\HK_ver\1432'
+$mod = '<PATH_TO_DEBUGMOD_ZIP>'
+
+Expand-Archive -LiteralPath $mod -DestinationPath "$game\hollow_knight_Data\Managed\Mods" -Force
+```
+
+最终路径必须为：
+
+```text
+D:\HK_ver\1432\hollow_knight_Data\Managed\Mods\DebugMod.dll
+```
+
+直接从 1.4.3.2 目录启动，不要从 Steam 库启动：
+
+```powershell
+Set-Location -LiteralPath 'D:\HK_ver\1432'
 & '.\hollow_knight.exe'
 ```
 
@@ -75,121 +90,102 @@ Set-Location -LiteralPath $game
 | F6 | 轮换信息面板 |
 | F9 | 显示/隐藏敌人面板 |
 
-全部键位均可在“键位”标签中修改、清除或直接执行。
+全部键位可在“键位”标签中修改、清除或直接执行。
 
 ### 构建与部署
 
-`Source\LocalBuildProperties.props` 是本机配置，不提交到仓库。首次构建时复制示例文件，并将引用目录和输出目录改为本机旧版游戏路径：
+`Source\LocalBuildProperties.props` 是忽略提交的本机配置。复制示例后，将路径改为已安装 API v60 的 1.4.3.2 `Managed` 目录：
 
 ```powershell
 Copy-Item -LiteralPath '.\Source\LocalBuildProperties_example.props' -Destination '.\Source\LocalBuildProperties.props'
-pwsh -NoProfile -File '.\scripts\validate-legacy-migration.ps1'
 dotnet restore '.\DebugMod.sln'
 dotnet build '.\DebugMod.sln' -c Release -t:Rebuild
-pwsh -NoProfile -File '.\scripts\validate-legacy-migration.ps1' -RequireArtifacts
+pwsh -NoProfile -File '.\scripts\validate-legacy-1432.ps1' -RequireArtifacts
+git diff --check
 ```
 
-Release 构建会部署 DLL、PDB、XML，并生成：
+Release 构建会把 DLL、PDB、XML 部署到 `OutputDirectory` 根目录，并生成：
 
 ```text
-Source\DebugMod-Legacy-1.5.78.zip
+Source\DebugMod-Legacy-1.4.3.2.zip
 Source\SHA.txt
 Source\VERSION.txt
 ```
 
-### 日志、配置与存档状态
+ZIP 只包含 `DebugMod.dll`、`DebugMod.pdb`、`DebugMod.xml` 和 `README.md`。
+
+### 日志、配置和存档状态
 
 ```text
 Mod 日志：%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\ModLog.txt
 Unity 日志：%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\Player.log
 全局配置：%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\DebugMod.GlobalSettings.json
-存档状态：%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\DebugModData\Savestates Current Patch
-备份目录：<BACKUP_DIR>
+1432 存档状态：%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\DebugModData\Savestates 1.4.3.2
 ```
 
-不同 DebugMod 版本继续共用 `Savestates Current Patch`。字段可能不兼容；不要自动迁移、批量改写或删除重要状态。首次验证请使用空白页，并提前备份整个 LocalLow 目录。
+1432 存档状态与 1.5.78 的 `Savestates Current Patch` 隔离。不要手工混用两个目录。首次测试请使用空白页，并提前备份整个 LocalLow 目录。
 
 ### 卸载与恢复
 
-关闭游戏后，删除：
+关闭游戏后删除：
 
 ```text
-<LEGACY_GAME_DIR>\hollow_knight_Data\Managed\Mods\DebugMod
+<GAME_DIR>\hollow_knight_Data\Managed\Mods\DebugMod.dll
+<GAME_DIR>\hollow_knight_Data\Managed\Mods\DebugMod.pdb
+<GAME_DIR>\hollow_knight_Data\Managed\Mods\DebugMod.xml
 ```
 
-若要停用 Modding API，恢复安装前备份的 `Assembly-CSharp.dll` 和 `mscorlib.dll`。需要完全干净的游戏目录时，重新下载对应 depot。恢复 LocalLow 备份会覆盖备份之后产生的游戏进度。
+停用 Modding API 时，恢复安装前备份的原版 `Assembly-CSharp.dll`。本机原版 1.4.3.2 DLL 的已记录 SHA-256 为：
+
+```text
+B3D718627375DA9EE2363C5D2A6AB1C8792CEC52DE9485172423B03631F2613B
+```
+
+恢复 LocalLow 备份会覆盖备份之后产生的游戏进度；默认不自动恢复 LocalLow。
 
 ## English
 
-### Download
-
-- Latest release: [GitHub Releases](https://github.com/wzxnb2333/HK-new-debugmod-legacy/releases/latest)
-- v1.0.0: [DebugMod-Legacy-1.5.78.zip](https://github.com/wzxnb2333/HK-new-debugmod-legacy/releases/download/v1.0.0/DebugMod-Legacy-1.5.78.zip)
-- Modding API v77: [official release](https://github.com/hk-modding/api/releases/tag/1.5.78.11833-77)
-
-The repository release version is `v1.0.0`. The assembly version remains `1.4.10.5` for compatibility with the original DebugMod, and the in-game version contains the `legacy-1.5.78` suffix.
-
 ### Compatibility
 
-- Game: Hollow Knight `1.5.78.11833`
-- Unity: `2020.2.2f1`
-- Modding API: `v77`
-- Target framework: `.NET Framework 4.7.2`
-- Windows API package SHA-256: `bc9f0db3d0916b05cd5a2420bb602fb1b239ce3ff6c289fd84bffb682fb8f1d6`
+- Game: Hollow Knight `1.4.3.2`
+- Unity: `2017.4.10f1`
+- Modding API: `1.4.3.2-60` (v60)
+- Target framework: `.NET Framework 3.5`
+- Assembly version: `1.4.10.5`
+- In-game version: `1.4.10.5-legacy-1.4.3.2-<hash>`
+- Windows API package: [official release](https://github.com/hk-modding/api/releases/tag/1.4.3.2-60)
+- API ZIP SHA-256: `A84571DE7DD8E0EA2F2528E132359F6F37A3CD161472C104E19D0C9FEA874E51`
 
-This build is not compatible with the Unity 6 game release. Earlier game builds may require a different Modding API and separate compatibility work.
+This build supports only Hollow Knight 1.4.3.2 with Modding API v60. It is not compatible with the 1.5.78 or Unity 6 builds.
 
 ### Features
 
 - Silksong-style Canvas UI with Gameplay, Items, and Keybinds tabs plus a top save-state toolbar.
 - English, Simplified Chinese, and Follow Game language modes.
 - Quickslot and file save states, pages, overwrite confirmation, death recovery, and cross-scene restore.
-- Reading a file slot copies it to the quickslot and loads it immediately; writing stores the current quickslot.
+- Reading a file slot copies it to the quickslot and loads it immediately; writing stores the quickslot.
 - Hitboxes and enemy overlays remain active when F2 hides the interface.
-- Stable cursor while DebugMod panels are open, with an optional always-visible in-game cursor.
+- Stable cursor while panels are open and in the optional always-visible cursor mode.
 - Enemy scan, HP bars, collision display, clone, delete, 9999 HP, console, and information panels.
-- Original Modding API lifecycle, Pantheon preloads, ModInterop, and public extension interfaces remain available.
+- Colosseum, Pantheon preloads, bosses, Bench Storage, Collision, and Dreamgate Invulnerability.
+- ModInterop, third-party keybinds, custom information panels, `TextButton`, and `ImageButton` remain available.
 
 ### Install and launch
 
-Back up the game files that Modding API replaces and the following data directory before installation:
+Close the game and back up the original `Assembly-CSharp.dll` and the complete LocalLow directory. Download the official v60 Windows ZIP, verify the SHA-256 above, then extract it to the game root. Modding API v60 scans only the `Managed\Mods` root, so extract the DebugMod ZIP there and keep `DebugMod.dll` out of subdirectories.
 
-```text
-%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight
+Use the PowerShell commands in the Chinese section to install and launch the exact game build:
+
+```powershell
+Set-Location -LiteralPath 'D:\HK_ver\1432'
+& '.\hollow_knight.exe'
 ```
-
-1. Close the game.
-2. Download `moddingapi.v77.windows.zip` from the official release and extract it into `<LEGACY_GAME_DIR>\hollow_knight_Data\Managed`, replacing matching files.
-3. Create `<LEGACY_GAME_DIR>\hollow_knight_Data\Managed\Mods\DebugMod`.
-4. Extract the DLL, PDB, XML, and README from `DebugMod-Legacy-1.5.78.zip` into that directory.
-5. Start `hollow_knight.exe` directly from the legacy game directory. Starting it from the Steam library may open the current retail build instead.
-
-Use the PowerShell commands from the Chinese section, replacing the placeholder paths.
-
-### Default shortcuts
-
-| Key | Action |
-| --- | --- |
-| F1 | Toggle information panel |
-| F2 | Toggle all DebugMod panels |
-| F3 | Toggle main panel |
-| F4 | Toggle console |
-| F6 | Cycle information panels |
-| F9 | Toggle enemy panel |
-
-All bindings can be changed, cleared, or executed from the Keybinds tab.
 
 ### Build and deploy
 
-`Source\LocalBuildProperties.props` is machine-local and must stay untracked. Copy the example and set the reference and output directories to the local legacy game installation, then run the build commands from the Chinese section.
+`Source\LocalBuildProperties.props` is machine-local and ignored by Git. Copy `LocalBuildProperties_example.props`, point it to the API-patched 1.4.3.2 Managed directory, then run the restore, rebuild, validation, and `git diff --check` commands from the Chinese section.
 
-Release builds deploy the DLL, PDB, and XML and create:
-
-```text
-Source\DebugMod-Legacy-1.5.78.zip
-Source\SHA.txt
-Source\VERSION.txt
-```
+Release builds deploy `DebugMod.dll`, `DebugMod.pdb`, and `DebugMod.xml` directly to `OutputDirectory`. They also create `Source\DebugMod-Legacy-1.4.3.2.zip`, `Source\SHA.txt`, and `Source\VERSION.txt`.
 
 ### Logs, settings, and save states
 
@@ -197,18 +193,15 @@ Source\VERSION.txt
 Mod log: %USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\ModLog.txt
 Unity log: %USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\Player.log
 Global settings: %USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\DebugMod.GlobalSettings.json
-Save states: %USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\DebugModData\Savestates Current Patch
-Backup: <BACKUP_DIR>
+1.4.3.2 save states: %USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\DebugModData\Savestates 1.4.3.2
 ```
 
-DebugMod builds share `Savestates Current Patch`. Fields may differ between versions. Do not automatically migrate, rewrite, or delete important states. Use an empty page for initial testing and back up the complete LocalLow directory first.
+The 1.4.3.2 save-state directory is isolated from the 1.5.78 `Savestates Current Patch` directory. Do not mix them manually.
 
 ### Uninstall and restore
 
-Close the game and remove `<LEGACY_GAME_DIR>\hollow_knight_Data\Managed\Mods\DebugMod`. To disable Modding API, restore the original `Assembly-CSharp.dll` and `mscorlib.dll`. Re-download the matching depot for a fully clean game directory. Restoring a LocalLow backup overwrites progress created after that backup.
+Close the game and remove `DebugMod.dll`, `DebugMod.pdb`, and `DebugMod.xml` from `Managed\Mods`. Restore the original `Assembly-CSharp.dll` to disable Modding API. Restoring a LocalLow backup overwrites progress created after that backup.
 
-### Project relationship and credits
+### Credits
 
-This repository keeps the original commit history from [TheMulhima/HollowKnight.DebugMod](https://github.com/TheMulhima/HollowKnight.DebugMod). The Unity 6 port is maintained separately at [wzxnb2333/HollowKnight.DebugMod](https://github.com/wzxnb2333/HollowKnight.DebugMod).
-
-Original DebugMod contributors include Seanpr, 56, The Embraced One, KDT, Mulhima, Cerpin, DemoJameson, Magnetic Pizza, jhearom, pseudorandomhk, Flib, flukebull, SFGrenade, and other project contributors.
+Based on [TheMulhima/HollowKnight.DebugMod](https://github.com/TheMulhima/HollowKnight.DebugMod). The Unity 6 port is maintained separately at [wzxnb2333/HollowKnight.DebugMod](https://github.com/wzxnb2333/HollowKnight.DebugMod).

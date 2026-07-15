@@ -50,7 +50,8 @@ namespace DebugMod.InfoPanels
                 InfoPanel.GetStringForBool(DebugMod.IH.inputActions.left.IsPressed ||
                                            DebugMod.IH.inputActions.right.IsPressed) + "\n" + DebugMod.IH.inputX);
             panel.GetText("Right3").UpdateText(BindableFunctions.frameCounter + "\n" +
-                frameTime.ToString("mm':'ss'.'ff"));
+                string.Format("{0:00}:{1:00}.{2:00}", frameTime.Minutes, frameTime.Seconds,
+                    frameTime.Milliseconds / 10));
         }
     }
 }

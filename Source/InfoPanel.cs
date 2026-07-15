@@ -35,7 +35,7 @@ namespace DebugMod
         };
         private static GameObject LegacyCanvas;
 
-        internal static IReadOnlyDictionary<string, CustomPanelDefinition> CustomPanels => CustomPanelData;
+        internal static IDictionary<string, CustomPanelDefinition> CustomPanels => CustomPanelData;
 
         public static void ToggleActivePanel()
         {
@@ -60,6 +60,7 @@ namespace DebugMod
         public static void BuildInfoPanels(GameObject canvas)
         {
             _ = settingsMode;
+            ResetLegacyPanels();
             InfoPanelView.BuildPanel();
 
             if (BuiltLegacyPanels.Count == LegacyPanels.Count) return;
@@ -72,6 +73,17 @@ namespace DebugMod
                 BuiltLegacyPanels.Add(legacyPanel);
                 legacyPanel.panel?.SetActive(false, true);
             }
+        }
+
+        private static void ResetLegacyPanels()
+        {
+            foreach (InfoPanel legacyPanel in BuiltLegacyPanels)
+            {
+                legacyPanel.panel?.Destroy();
+                legacyPanel.panel = null;
+            }
+
+            BuiltLegacyPanels.Clear();
         }
 
         private static void EnsureLegacyCanvas()
@@ -179,7 +191,8 @@ namespace DebugMod
 
         private static void AddCustomPanel(string name, CustomPanelDefinition definition)
         {
-            if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Panel name is required", nameof(name));
+            if (name == null || name.Trim().Length == 0)
+                throw new ArgumentException("Panel name is required", nameof(name));
             if (PanelOrder.Contains(name)) throw new InvalidOperationException("A panel with this name already exists");
 
             CustomPanelData.Add(name, definition);

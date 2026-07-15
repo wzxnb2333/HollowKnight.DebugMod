@@ -1,19 +1,8 @@
 ﻿using System;
-using System.Linq;
-using System.Collections;
-using System.Collections.Generic;
-using System.IO;
-using System.Reflection;
-using DebugMod.Hitbox;
-using DebugMod.MonoBehaviours;
 using GlobalEnums;
 using HutongGames.PlayMaker;
-using HutongGames.PlayMaker.Actions;
-using Modding;
-using Newtonsoft.Json;
 using UnityEngine;
 using Object = UnityEngine.Object;
-using USceneManager = UnityEngine.SceneManagement.SceneManager;
 
 namespace DebugMod
 {
@@ -120,6 +109,37 @@ namespace DebugMod
             DebugMod.GM.ReadyForRespawn(false);
             GameCameras.instance.hudCanvas.gameObject.SetActive(false);
             GameCameras.instance.hudCanvas.gameObject.SetActive(true);
+        }
+
+        // Speedrun QOL does not exist in 1.4, so these reproduce the original toggles directly.
+        [BindableMethod(name = "Toggle Bench Storage", category = "Cheats")]
+        public static void ToggleBenchStorage()
+        {
+            PlayerData.instance.atBench = !PlayerData.instance.atBench;
+            Console.AddLine((PlayerData.instance.atBench ? "Given" : "Taken away") + " bench storage");
+        }
+
+        [BindableMethod(name = "Toggle Collision", category = "Cheats")]
+        public static void ToggleCollision()
+        {
+            Rigidbody2D rb2d = HeroController.instance.GetComponent<Rigidbody2D>();
+            rb2d.isKinematic = !rb2d.isKinematic;
+            Console.AddLine((rb2d.isKinematic ? "Enabled" : "Disabled") + " collision");
+        }
+
+        [BindableMethod(name = "Dreamgate Invulnerability", category = "Cheats")]
+        public static void GiveDgateInvuln()
+        {
+            PlayerData.instance.isInvincible = true;
+            HeroBox heroBox = Object.FindObjectOfType<HeroBox>();
+            if (heroBox != null) heroBox.gameObject.SetActive(false);
+
+            PlayMakerFSM roarLock = HeroController.instance.gameObject.LocateMyFSM("Roar Lock");
+            if (roarLock != null && roarLock.FsmVariables.FindFsmBool("No Roar") != null)
+            {
+                roarLock.FsmVariables.FindFsmBool("No Roar").Value = true;
+            }
+            Console.AddLine("Given dreamgate invulnerability");
         }
 
 
