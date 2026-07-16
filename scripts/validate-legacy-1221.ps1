@@ -66,11 +66,15 @@ try {
     foreach ($file in $sourceFiles) {
         foreach ($unsupportedText in @(
             "Newtonsoft", "MonoMod", "MMHOOK", "JetBrains", "ValueTupleBridge",
-            "ModInterop", "Vector2Int", "TimeController", "QuitToMenu"
+            "ModInterop", "Vector2Int", "TimeController", "QuitToMenu",
+            "SceneAdditiveLoadConditional", "LoadedBoss", "DamageEnemies",
+            "InputHandler.Instance", "OnFinishedSceneTransition", "MenuButtonList", "EventRegister"
         )) { Assert-NotContains $file.FullName $unsupportedText }
     }
     $allSource = ($sourceFiles | ForEach-Object { Get-Content -Raw -LiteralPath $_.FullName }) -join "`n"
     if ($allSource -match '\bOn\.') { throw "Source contains unsupported runtime detours" }
+    if ($allSource -match '\bHealthManager\b') { throw "Source contains unsupported HealthManager references" }
+    if ($allSource -match '\bBossSequenceController\b') { throw "Source contains unsupported Godmaster references" }
     if ($allSource -match '(?:List|IEnumerable|Dictionary)<\s*\(' -or $allSource -match 'foreach\s*\(\s*\(') {
         throw "Source contains runtime tuple syntax"
     }
@@ -130,6 +134,15 @@ try {
     Assert-Contains "Source\SaveStates\SaveStateManager.cs" 'Savestates 1.2.2.1'
     Assert-NotContains "Source\SaveStates\SaveStateManager.cs" 'Savestates 1.4.3.2'
     Assert-Contains "Source\SaveStates\SceneWatcher.cs" 'USceneManager.GetActiveScene().name'
+    Assert-Contains "Source\EnemyData.cs" 'PlayMakerFSM FSM'
+    Assert-Contains "Source\EnemiesPanel.cs" 'health_manager_enemy'
+    Assert-Contains "Source\SaveStates\SaveState.cs" 'ChangeToScene(data.saveScene, "dreamGate", 0f)'
+    foreach ($unsupportedText in @("SceneLoadInfo", "BeginSceneTransition", "IsInSceneTransition")) {
+        Assert-NotContains "Source\SaveStates\SaveState.cs" $unsupportedText
+    }
+    Assert-NotContains "Source\SaveStates\SaveState.cs" 'cameraCtrl.PositionToHero('
+    Assert-NotContains "Source\SaveStates\SaveState.cs" 'GameManager.instance.BeginScene();'
+    Assert-Contains "Source\BindableFunctions\Cheats.cs" 'ReadyForRespawn();'
 
     $en = Get-Content -Raw -Encoding UTF8 -LiteralPath "Source\Languages\en.json" | ConvertFrom-Json -AsHashtable
     $zh = Get-Content -Raw -Encoding UTF8 -LiteralPath "Source\Languages\zh.json" | ConvertFrom-Json -AsHashtable

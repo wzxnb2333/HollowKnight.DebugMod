@@ -39,10 +39,11 @@ namespace DebugMod
             GameObject clone = UnityEngine.Object.Instantiate(enemy.gameObject, enemy.gameObject.transform.position,
                 enemy.gameObject.transform.rotation) as GameObject;
             if (clone == null) return;
-            HealthManager health = clone.GetComponent<HealthManager>();
-            if (health == null) return;
+            PlayMakerFSM health = FSMUtility.LocateFSM(clone, enemy.FSM.FsmName);
+            if (health == null || health.FsmVariables.GetFsmInt("HP") == null) return;
 
-            enemyPool.Add(new EnemyData(health.hp, health, clone.GetComponent<tk2dSprite>(), clone));
+            enemyPool.Add(new EnemyData(health.FsmVariables.GetFsmInt("HP").Value, health,
+                clone.GetComponent<tk2dSprite>(), clone));
             Console.AddLine("Cloning enemy as: " + clone.name);
         }
 
@@ -84,7 +85,7 @@ namespace DebugMod
                 EnemyData enemy = enemyPool[i];
                 GameObject gameObject = enemy.gameObject;
 
-                if (gameObject == null || enemy.HM == null)
+                if (gameObject == null || enemy.FSM == null || enemy.FSM.FsmVariables.GetFsmInt("HP") == null)
                 {
                     enemy.Destroy();
                     enemyPool.RemoveAt(i--);
@@ -99,7 +100,7 @@ namespace DebugMod
                 }
 
                 visibleEnemies.Add(enemy);
-                int hp = enemy.HM.hp;
+                int hp = enemy.GetHP();
                 if (hp != enemy.HP)
                 {
                     enemy.SetHP(hp);
@@ -170,7 +171,7 @@ namespace DebugMod
             position.x -= enemy.hpBar.Size.x / 2f;
 
             enemy.hpBar.LocalPosition = position;
-            enemy.hpText.Text = enemy.HM.hp + "/" + enemy.maxHP;
+            enemy.hpText.Text = enemy.GetHP() + "/" + enemy.maxHP;
             if (!enemy.hpBar.ActiveSelf) enemy.hpBar.ActiveSelf = true;
         }
 
@@ -211,7 +212,7 @@ namespace DebugMod
 
             foreach (GameObject root in roots)
             {
-                foreach (HealthManager health in root.GetComponentsInChildren<HealthManager>())
+                foreach (PlayMakerFSM health in root.GetComponentsInChildren<PlayMakerFSM>())
                 {
                     TryAddEnemy(health.gameObject, health);
                 }
@@ -225,10 +226,12 @@ namespace DebugMod
             EnemyUpdate(200f);
         }
 
-        private static void TryAddEnemy(GameObject gameObject, HealthManager health)
+        private static void TryAddEnemy(GameObject gameObject, PlayMakerFSM health)
         {
             if (health == null || Ignore(gameObject.name) || enemyPool.Any(enemy => enemy.gameObject == gameObject)) return;
             if (gameObject.layer != 11 && gameObject.layer != 17 && gameObject.tag != "Boss") return;
+            if (health.FsmName != "health_manager_enemy" && health.FsmName != "health_manager") return;
+            if (health.FsmVariables.GetFsmInt("HP") == null) return;
 
             tk2dSprite sprite = gameObject.GetComponent<tk2dSprite>();
             if (gameObject.name.IndexOf("grass", StringComparison.OrdinalIgnoreCase) >= 0 &&
@@ -238,7 +241,7 @@ namespace DebugMod
                 if (spriteTransform != null) sprite = spriteTransform.GetComponent<tk2dSprite>();
             }
 
-            enemyPool.Add(new EnemyData(health.hp, health, sprite, gameObject));
+            enemyPool.Add(new EnemyData(health.FsmVariables.GetFsmInt("HP").Value, health, sprite, gameObject));
         }
 
         private static void CheckForAutoUpdate()
@@ -274,7 +277,9 @@ namespace DebugMod
 
             foreach (Collider2D collider in colliders)
             {
-                TryAddEnemy(collider.gameObject, collider.gameObject.GetComponent<HealthManager>());
+                PlayMakerFSM health = FSMUtility.LocateFSM(collider.gameObject, "health_manager_enemy");
+                if (health == null) health = FSMUtility.LocateFSM(collider.gameObject, "health_manager");
+                TryAddEnemy(collider.gameObject, health);
             }
 
             if (enemyPool.Count > previousCount)

@@ -146,7 +146,7 @@ namespace DebugMod.UI
 
                 EnemyData enemy = enemies[i];
                 listing.Name.Text = enemy.gameObject.name;
-                listing.Health.Text = enemy.HM.hp + "/" + enemy.maxHP;
+                listing.Health.Text = enemy.GetHP() + "/" + enemy.maxHP;
             }
 
             if (shown == 0)

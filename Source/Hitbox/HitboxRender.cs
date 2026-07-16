@@ -87,7 +87,7 @@ namespace DebugMod.Hitbox
                 {
                     colliders[HitboxType.Enemy].Add(collider2D);
                 } 
-                else if (go.GetComponent<HealthManager>()||go.LocateMyFSM("health_manager_enemy") || go.LocateMyFSM("health_manager"))
+                else if (go.LocateMyFSM("health_manager_enemy") || go.LocateMyFSM("health_manager"))
                 {
                     colliders[HitboxType.Other].Add(collider2D);
                 } 
@@ -100,7 +100,7 @@ namespace DebugMod.Hitbox
                 {
                     colliders[HitboxType.Knight].Add(collider2D);
                 } 
-                else if (go.GetComponent<DamageEnemies>()||go.LocateMyFSM("damages_enemy") || go.name == "Damager" && go.LocateMyFSM("Damage"))
+                else if (go.LocateMyFSM("damages_enemy") || go.name == "Damager" && go.LocateMyFSM("Damage"))
                 {
                     colliders[HitboxType.Attack].Add(collider2D);
                 } 

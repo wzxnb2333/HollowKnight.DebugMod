@@ -98,7 +98,7 @@ namespace DebugMod
             {
                 if (UIManager.instance.uiState.ToString() == "PAUSED")
                 {
-                    InputHandler.Instance.StartCoroutine(GameManager.instance.PauseGameToggle());
+                    DebugMod.IH.StartCoroutine(GameManager.instance.PauseGameToggle());
                     GameManager.instance.HazardRespawn();
                     Console.AddLine("Closing Pause Menu and respawning...");
                     return;

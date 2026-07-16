@@ -19,9 +19,6 @@ namespace DebugMod
      internal class SaveState
 
      {
-        // Some mods (ItemChanger) check type to detect vanilla scene loads.
-        private class DebugModSaveStateSceneLoadInfo : GameManager.SceneLoadInfo { }
-
         //used to stop double loads/saves
         public static bool loadingSavestate { get; private set; }
 
@@ -283,35 +280,20 @@ namespace DebugMod
                 sceneData[i] = new SceneWatcher.LoadedSceneInfo(data.loadedScenes[i], data.loadedSceneActiveScenes[i]);
             }
 
-            sceneData[0].LoadHook();
-
             //this kills enemies that were dead on the state, they respawn from previous code
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(data.savedSd), SceneData.instance);
 
-            GameManager.instance.BeginSceneTransition
-            (
-                new DebugModSaveStateSceneLoadInfo
-                {
-                    SceneName = data.saveScene,
-                    HeroLeaveDirection = GatePosition.unknown,
-                    EntryGateName = "dreamGate",
-                    EntryDelay = 0f,
-                    WaitForSceneTransitionCameraFade = false,
-                    Visualization = 0,
-                    AlwaysUnloadUnusedAssets = true
-                }
-            );
+            GameManager.instance.ChangeToScene(data.saveScene, "dreamGate", 0f);
 
             yield return new WaitUntil(() => USceneManager.GetActiveScene().name == data.saveScene);
 
-            GameManager.instance.cameraCtrl.PositionToHero(false);
+            ReflectionHelper.CallMethod(GameManager.instance.cameraCtrl, "PositionToHero");
 
             ReflectionHelper.SetField(GameManager.instance.cameraCtrl, "isGameplayScene", true);
             ReflectionHelper.CallMethod(GameManager.instance, "UpdateUIStateFromGameState");
 
             if (loadDuped)
             {
-                yield return new WaitUntil(() => GameManager.instance.IsInSceneTransition == false);
                 for (int i = 1; i < sceneData.Length; i++)
                 {
                     AsyncOperation loadop = USceneManager.LoadSceneAsync(sceneData[i].name, LoadSceneMode.Additive);
@@ -321,7 +303,7 @@ namespace DebugMod
                     GameManager.instance.RefreshTilemapInfo(sceneData[i].name);
                     GameManager.instance.cameraCtrl.SceneInit();
                 }
-                GameManager.instance.BeginScene();
+                ReflectionHelper.CallMethod(GameManager.instance, "BeginScene");
             }
 
             if (data.lockArea != null)
@@ -376,7 +358,6 @@ namespace DebugMod
                 {
                     HeroController.instance.UnPause();
                 }
-                MenuButtonList.ClearAllLastSelected();
                 Time.timeScale = 1f;
             }
 
@@ -454,7 +435,7 @@ namespace DebugMod
             int healthBlue = data.savedPd.healthBlue;
             for (int i = 0; i < healthBlue; i++)
             {
-                EventRegister.SendEvent("ADD BLUE HEALTH");
+                PlayMakerFSM.BroadcastEvent("ADD BLUE HEALTH");
             }
 
             //should fix hp

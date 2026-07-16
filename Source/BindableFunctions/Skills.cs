@@ -62,7 +62,7 @@ namespace DebugMod
             {
                 PlayerData.instance.hasShadowDash = true;
                 PlayerData.instance.canShadowDash = true;
-                EventRegister.SendEvent("GOT SHADOW DASH");
+                PlayMakerFSM.BroadcastEvent("GOT SHADOW DASH");
                 Console.AddLine("Giving player Shade Cloak");
             }
             else

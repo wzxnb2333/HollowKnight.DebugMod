@@ -8,7 +8,7 @@ namespace DebugMod
     {
         public int HP;
         public int maxHP;
-        public HealthManager HM;
+        public PlayMakerFSM FSM;
         public tk2dSprite Spr;
         public CanvasPanel hpBar;
         public CanvasPanel hitbox;
@@ -20,11 +20,11 @@ namespace DebugMod
         private Texture2D hpBarTexture;
         private Texture2D hitboxTexture;
 
-        public EnemyData(int hp, HealthManager hm, tk2dSprite spr, GameObject go)
+        public EnemyData(int hp, PlayMakerFSM fsm, tk2dSprite spr, GameObject go)
         {
             HP = hp;
             maxHP = hp;
-            HM = hm;
+            FSM = fsm;
             Spr = spr;
             gameObject = go;
             boxCollider2D = Spr?.boxCollider2D ?? gameObject?.GetComponent<BoxCollider2D>();
@@ -71,7 +71,14 @@ namespace DebugMod
         public void SetHP(int health)
         {
             HP = health;
-            HM.hp = health;
+            if (FSM != null && FSM.FsmVariables.GetFsmInt("HP") != null)
+                FSM.FsmVariables.GetFsmInt("HP").Value = health;
+        }
+
+        public int GetHP()
+        {
+            if (FSM == null || FSM.FsmVariables.GetFsmInt("HP") == null) return 0;
+            return FSM.FsmVariables.GetFsmInt("HP").Value;
         }
 
         public void UpdateHealthBarTexture(int health)

@@ -13,15 +13,16 @@ namespace DebugMod
         {
             int ctr = 0;
 
-            foreach (HealthManager hm in Object.FindObjectsOfType<HealthManager>())
+            foreach (PlayMakerFSM health in Object.FindObjectsOfType<PlayMakerFSM>())
             {
-                if (!hm.isDead)
-                {
-                    hm.Die(null, AttackTypes.Generic, true);
-                    ctr++;
-                }
+                if (health.FsmName != "health_manager_enemy" && health.FsmName != "health_manager") continue;
+                FsmInt hp = health.FsmVariables.GetFsmInt("HP");
+                if (hp == null || hp.Value <= 0) continue;
+                hp.Value = 0;
+                health.SendEvent("HIT");
+                ctr++;
             }
-            Console.AddLine($"Killing {ctr} HealthManagers in scene!");
+            Console.AddLine($"Killing {ctr} enemies in scene!");
         }
 
         [BindableMethod(name = "Infinite Jump", category = "Cheats")]
@@ -106,7 +107,7 @@ namespace DebugMod
             HeroController.instance.TakeHealth(9999);
 
             HeroController.instance.heroDeathPrefab.SetActive(true);
-            DebugMod.GM.ReadyForRespawn(false);
+            DebugMod.GM.ReadyForRespawn();
             GameCameras.instance.hudCanvas.gameObject.SetActive(false);
             GameCameras.instance.hudCanvas.gameObject.SetActive(true);
         }

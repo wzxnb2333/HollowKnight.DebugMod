@@ -42,7 +42,6 @@ namespace DebugMod
             USceneManager.sceneLoaded -= SceneLoaded;
             USceneManager.sceneUnloaded -= SceneUnloaded;
 
-            foreach (LoadedSceneInfo scene in scenes) scene.UnloadHook();
             scenes.Clear();
         }
 
@@ -64,33 +63,11 @@ namespace DebugMod
             public readonly string name;
             public string activeSceneWhenLoaded { get; internal set; }
             public readonly int id;
-            private bool hookLoaded;
-
             public LoadedSceneInfo(string name, string activeSceneName)
             {
                 this.name = name;
                 id = counter++;
                 activeSceneWhenLoaded = activeSceneName;
-            }
-
-            public void LoadHook()
-            {
-                if (hookLoaded) return;
-                hookLoaded = true;
-                GameManager.instance.OnFinishedSceneTransition += FinishedSceneTransitionHook;
-            }
-
-            private void FinishedSceneTransitionHook()
-            {
-                UnloadHook();
-            }
-
-            internal void UnloadHook()
-            {
-                if (!hookLoaded) return;
-                hookLoaded = false;
-                if (GameManager.instance != null)
-                    GameManager.instance.OnFinishedSceneTransition -= FinishedSceneTransitionHook;
             }
 
             public void UpdateSceneNameOverride()

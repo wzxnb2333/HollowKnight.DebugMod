@@ -259,7 +259,7 @@ namespace DebugMod
             if (debugMouseNeeded && !ForceHideUI())
             {
                 BindableFunctions.SetAlwaysShowCursor();
-                if (!UIManager.instance.inputModule.allowMouseInput) InputHandler.Instance.StartUIInput();
+                if (!UIManager.instance.inputModule.allowMouseInput) DebugMod.IH.StartUIInput();
                 UIManager.instance.inputModule.allowMouseInput = true;
                 Cursor.visible = true;
             }
