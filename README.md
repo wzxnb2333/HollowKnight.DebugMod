@@ -30,7 +30,7 @@
 - 目标框架：`.NET Framework 3.5`
 - 程序集版本：`1.4.10.5`
 - 游戏内版本：`1.4.10.5-legacy-1.2.2.1-<hash>`
-- Modding API：[官方 v37 Release](https://github.com/hk-modding/api/releases/tag/1.2.2.1-37)
+- Modding API：[1.2.2.1-37 Windows Release](https://github.com/wzxnb2333/api/releases/tag/1.2.2.1-37-windows)（[ModdingAPI-1.2.2.1-37-win-x64.zip](https://github.com/wzxnb2333/api/releases/download/1.2.2.1-37-windows/ModdingAPI-1.2.2.1-37-win-x64.zip)）
 
 ### 主要功能
 
@@ -175,7 +175,7 @@ Packages are not interchangeable.
 - Target framework: `.NET Framework 3.5`
 - Assembly version: `1.4.10.5`
 - In-game version: `1.4.10.5-legacy-1.2.2.1-<hash>`
-- Modding API: [official v37 release](https://github.com/hk-modding/api/releases/tag/1.2.2.1-37)
+- Modding API: [1.2.2.1-37 Windows release](https://github.com/wzxnb2333/api/releases/tag/1.2.2.1-37-windows) ([ModdingAPI-1.2.2.1-37-win-x64.zip](https://github.com/wzxnb2333/api/releases/download/1.2.2.1-37-windows/ModdingAPI-1.2.2.1-37-win-x64.zip))
 
 This build supports only Hollow Knight 1.2.2.1 with Modding API v37. It is not compatible with the 1.4.3.2, 1.5.78, or Unity 6 builds.
 
