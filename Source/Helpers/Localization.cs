@@ -111,7 +111,13 @@ namespace DebugMod.Helpers
             SkipWhitespace(json, ref index);
             Expect(json, ref index, '{');
             SkipWhitespace(json, ref index);
-            if (index < json.Length && json[index] == '}') return values;
+            if (index < json.Length && json[index] == '}')
+            {
+                index++;
+                SkipWhitespace(json, ref index);
+                if (index != json.Length) throw new FormatException("Unexpected text after localization table");
+                return values;
+            }
 
             while (true)
             {

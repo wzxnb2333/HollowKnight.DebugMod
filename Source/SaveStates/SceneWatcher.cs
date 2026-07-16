@@ -15,7 +15,10 @@ namespace DebugMod
         private static void AddScene(Scene scene, LoadSceneMode mode)
         {
             if (mode == LoadSceneMode.Single) scenes.Clear();
-            scenes.Add(new LoadedSceneInfo(scene.name, scene.name));
+            string activeSceneName = mode == LoadSceneMode.Single
+                ? scene.name
+                : USceneManager.GetActiveScene().name;
+            scenes.Add(new LoadedSceneInfo(scene.name, activeSceneName));
         }
 
         public static void Init()

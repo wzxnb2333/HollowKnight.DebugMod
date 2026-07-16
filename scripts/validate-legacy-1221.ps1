@@ -86,6 +86,7 @@ try {
     Assert-Contains "Source\Settings.cs" 'Settings 1.2.2.1.json'
     Assert-Contains "Source\Settings.cs" '.corrupt-'
     Assert-Contains "Source\Settings.cs" 'File.Replace('
+    Assert-Contains "Source\Settings.cs" 'TryBackupCorruptFile'
     Assert-Contains "Source\Settings.cs" 'class KeyBindEntry'
     Assert-Contains "Source\Settings.cs" 'int KeyCode'
     foreach ($field in @(
@@ -103,6 +104,7 @@ try {
     Assert-Contains "Source\Helpers\Localization.cs" "Languages.en.json"
     Assert-Contains "Source\Helpers\Localization.cs" "Languages.zh.json"
     Assert-Contains "Source\Helpers\Localization.cs" "ParseFlatStringTable"
+    Assert-Contains "Source\Helpers\Localization.cs" "Unexpected text after localization table"
     Assert-NotContains "Source\UI\Canvas\CanvasTextField.cs" "On.InControl.HollowKnightInputModule"
     Assert-Contains "Source\UI\Canvas\CanvasTextField.cs" "inputWasEnabled"
     Assert-Contains "Source\UI\Canvas\CanvasTextField.cs" "RestoreInput()"
@@ -124,6 +126,10 @@ try {
         Assert-NotContains $file.FullName "PanthSaveState"
         Assert-NotContains $file.FullName "Pantheon"
     }
+
+    Assert-Contains "Source\SaveStates\SaveStateManager.cs" 'Savestates 1.2.2.1'
+    Assert-NotContains "Source\SaveStates\SaveStateManager.cs" 'Savestates 1.4.3.2'
+    Assert-Contains "Source\SaveStates\SceneWatcher.cs" 'USceneManager.GetActiveScene().name'
 
     $en = Get-Content -Raw -Encoding UTF8 -LiteralPath "Source\Languages\en.json" | ConvertFrom-Json -AsHashtable
     $zh = Get-Content -Raw -Encoding UTF8 -LiteralPath "Source\Languages\zh.json" | ConvertFrom-Json -AsHashtable

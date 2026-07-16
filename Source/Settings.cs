@@ -87,11 +87,34 @@ namespace DebugMod
             }
             catch (Exception exception)
             {
-                string backup = path + ".corrupt-" + DateTime.Now.ToString("yyyyMMdd-HHmmssfff");
-                File.Move(path, backup);
+                string backup = TryBackupCorruptFile(path);
                 if (DebugMod.instance != null)
-                    DebugMod.instance.LogWarn("Invalid settings moved to " + backup + ": " + exception.Message);
+                {
+                    if (backup != null)
+                        DebugMod.instance.LogWarn("Invalid settings moved to " + backup + ": " + exception.Message);
+                    else
+                        DebugMod.instance.LogWarn("Invalid settings ignored; using defaults: " + exception.Message);
+                }
                 return new GlobalSettings();
+            }
+        }
+
+        private static string TryBackupCorruptFile(string path)
+        {
+            try
+            {
+                string basePath = path + ".corrupt-" + DateTime.Now.ToString("yyyyMMdd-HHmmssfff");
+                string backup = basePath;
+                int suffix = 2;
+                while (File.Exists(backup)) backup = basePath + "-" + suffix++;
+                File.Move(path, backup);
+                return backup;
+            }
+            catch (Exception exception)
+            {
+                if (DebugMod.instance != null)
+                    DebugMod.instance.LogWarn("Unable to back up invalid settings: " + exception.Message);
+                return null;
             }
         }
 
