@@ -70,7 +70,8 @@ try {
             "Newtonsoft", "MonoMod", "MMHOOK", "JetBrains", "ValueTupleBridge",
             "ModInterop", "Vector2Int", "TimeController", "QuitToMenu",
             "SceneAdditiveLoadConditional", "LoadedBoss", "DamageEnemies",
-            "InputHandler.Instance", "OnFinishedSceneTransition", "MenuButtonList", "EventRegister"
+            "InputHandler.Instance", "OnFinishedSceneTransition", "MenuButtonList", "EventRegister",
+            "InvalidDataException"
         )) { Assert-NotContains $file.FullName $unsupportedText }
     }
     $allSource = ($sourceFiles | ForEach-Object { Get-Content -Raw -LiteralPath $_.FullName }) -join "`n"
@@ -88,6 +89,7 @@ try {
     Assert-Contains "Source\DebugMod.cs" "ModHooks.Instance"
     Assert-Contains "Source\DebugMod.cs" "SceneManager.activeSceneChanged"
     Assert-Contains "Source\DebugMod.cs" "public void Unload()"
+    Assert-Contains "Source\DebugMod.cs" "Object.FindObjectOfType<HeroController>()"
 
     Assert-Contains "Source\Settings.cs" 'Settings 1.2.2.1.json'
     Assert-Contains "Source\Settings.cs" '.corrupt-'

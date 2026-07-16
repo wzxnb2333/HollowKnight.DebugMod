@@ -71,7 +71,7 @@ namespace DebugMod
             {
                 string json = File.ReadAllText(path, Encoding.UTF8).Trim();
                 if (json.Length < 2 || json[0] != '{' || json[json.Length - 1] != '}')
-                    throw new InvalidDataException("Settings file is not a JSON object");
+                    throw new FormatException("Settings file is not a JSON object");
 
                 JsonUtility.FromJsonOverwrite(json, settings);
                 settings.binds = new Dictionary<string, KeyCode>();

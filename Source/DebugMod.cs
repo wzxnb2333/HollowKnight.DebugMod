@@ -262,6 +262,7 @@ namespace DebugMod
 
         private static void RestoreRuntimeStateForUnload()
         {
+            HeroController hero = Object.FindObjectOfType<HeroController>();
             if (PauseGameNoUIActive)
             {
                 if (GameCameras.instance != null) GameCameras.instance.ResumeCameraShake();
@@ -272,7 +273,7 @@ namespace DebugMod
                     GameManager.instance.SetState(GameState.PLAYING);
                     if (GameManager.instance.inputHandler != null) GameManager.instance.inputHandler.AllowPause();
                 }
-                if (HeroController.instance != null) HeroController.instance.UnPause();
+                if (hero != null) hero.UnPause();
                 Time.timeScale = 1f;
             }
 
@@ -282,7 +283,6 @@ namespace DebugMod
                 PlayerData.instance.isInvincible = false;
             }
 
-            HeroController hero = HeroController.instance;
             if (hero != null)
             {
                 Collider2D heroCollider = hero.GetComponent<Collider2D>();
