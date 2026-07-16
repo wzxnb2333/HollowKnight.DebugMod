@@ -8,6 +8,20 @@
 
 ## 中文
 
+### 下载
+
+- 当前正式包：[DebugMod-Legacy-1.2.2.1.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.2.2.1.zip)
+- 校验文件：[SHA256SUMS.txt](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/SHA256SUMS.txt)
+
+| 游戏版本 | 分支 | 固定下载 |
+| --- | --- | --- |
+| 1.5.12620 / Unity 6 | [`latest`](https://github.com/wzxnb2333/New.HK.Debug/tree/latest) | [DebugMod-Unity6-1.5.12620.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Unity6-1.5.12620.zip) |
+| 1.5.78.11833 | [`legacy/1.5.78`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.5.78) | [DebugMod-Legacy-1.5.78.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.5.78.zip) |
+| 1.4.3.2 | [`legacy/1.4.3.2`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.4.3.2) | [DebugMod-Legacy-1.4.3.2.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.4.3.2.zip) |
+| **1.2.2.1** | [`legacy/1.2.2.1`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.2.2.1) | [DebugMod-Legacy-1.2.2.1.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.2.2.1.zip) |
+
+四个包不能混用。
+
 ### 兼容环境
 
 - 游戏：Hollow Knight `1.2.2.1`（Windows 32 位）
@@ -139,6 +153,20 @@ Unity 日志：%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\output_l
 
 ## English
 
+### Download
+
+- Current package: [DebugMod-Legacy-1.2.2.1.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.2.2.1.zip)
+- Checksums: [SHA256SUMS.txt](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/SHA256SUMS.txt)
+
+| Game version | Branch | Fixed download |
+| --- | --- | --- |
+| 1.5.12620 / Unity 6 | [`latest`](https://github.com/wzxnb2333/New.HK.Debug/tree/latest) | [DebugMod-Unity6-1.5.12620.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Unity6-1.5.12620.zip) |
+| 1.5.78.11833 | [`legacy/1.5.78`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.5.78) | [DebugMod-Legacy-1.5.78.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.5.78.zip) |
+| 1.4.3.2 | [`legacy/1.4.3.2`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.4.3.2) | [DebugMod-Legacy-1.4.3.2.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.4.3.2.zip) |
+| **1.2.2.1** | [`legacy/1.2.2.1`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.2.2.1) | [DebugMod-Legacy-1.2.2.1.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.2.2.1.zip) |
+
+Packages are not interchangeable.
+
 ### Compatibility
 
 - Game: Hollow Knight `1.2.2.1` for Windows x86
@@ -200,4 +228,4 @@ Close the game and remove `DebugMod.dll`, `DebugMod.pdb`, and `DebugMod.xml` fro
 
 ### Credits
 
-Based on [TheMulhima/HollowKnight.DebugMod](https://github.com/TheMulhima/HollowKnight.DebugMod). The Unity 6 port is maintained separately at [wzxnb2333/HollowKnight.DebugMod](https://github.com/wzxnb2333/HollowKnight.DebugMod).
+Based on [TheMulhima/HollowKnight.DebugMod](https://github.com/TheMulhima/HollowKnight.DebugMod). All supported builds are maintained at [wzxnb2333/New.HK.Debug](https://github.com/wzxnb2333/New.HK.Debug).
