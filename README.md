@@ -2,7 +2,7 @@
 
 [中文](#中文) | [English](#english)
 
-Hollow Knight 旧版 DebugMod，基于 [TheMulhima/HollowKnight.DebugMod](https://github.com/TheMulhima/HollowKnight.DebugMod) 继续维护。最新 Unity 6 游戏版本请使用 [wzxnb2333/HollowKnight.DebugMod](https://github.com/wzxnb2333/HollowKnight.DebugMod)。
+Hollow Knight 旧版 DebugMod，基于 [TheMulhima/HollowKnight.DebugMod](https://github.com/TheMulhima/HollowKnight.DebugMod) 继续维护。四个受支持版本统一发布在 [wzxnb2333/New.HK.Debug](https://github.com/wzxnb2333/New.HK.Debug)。
 
 > 目前只保证 Hollow Knight `1.5.78.11833` 可用。更早版本尚未验证，不属于当前支持范围。
 
@@ -10,11 +10,20 @@ Hollow Knight 旧版 DebugMod，基于 [TheMulhima/HollowKnight.DebugMod](https:
 
 ### 下载
 
-- 最新版本：[GitHub Releases](https://github.com/wzxnb2333/HK-new-debugmod-legacy/releases/latest)
-- v1.0.0：[DebugMod-Legacy-1.5.78.zip](https://github.com/wzxnb2333/HK-new-debugmod-legacy/releases/download/v1.0.0/DebugMod-Legacy-1.5.78.zip)
+- 当前正式包：[DebugMod-Legacy-1.5.78.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.5.78.zip)
+- 校验文件：[SHA256SUMS.txt](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/SHA256SUMS.txt)
 - Modding API v77：[官方 Release](https://github.com/hk-modding/api/releases/tag/1.5.78.11833-77)
 
-仓库 Release 版本为 `v1.0.0`。为保留旧 DebugMod 兼容性，程序集版本继续使用 `1.4.10.5`，游戏内版本带有 `legacy-1.5.78` 标识。
+正式 Release 标签为 `v1.4.10.5-r2`。原独立仓库的 `v1.0.0` 标签保留。为保持旧 DebugMod 兼容性，程序集版本继续使用 `1.4.10.5`，游戏内版本带有 `legacy-1.5.78` 标识。
+
+| 游戏版本 | 分支 | 固定下载 |
+| --- | --- | --- |
+| 1.5.12620 / Unity 6 | [`latest`](https://github.com/wzxnb2333/New.HK.Debug/tree/latest) | [DebugMod-Unity6-1.5.12620.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Unity6-1.5.12620.zip) |
+| **1.5.78.11833** | [`legacy/1.5.78`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.5.78) | [DebugMod-Legacy-1.5.78.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.5.78.zip) |
+| 1.4.3.2 | [`legacy/1.4.3.2`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.4.3.2) | [DebugMod-Legacy-1.4.3.2.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.4.3.2.zip) |
+| 1.2.2.1 | [`legacy/1.2.2.1`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.2.2.1) | [DebugMod-Legacy-1.2.2.1.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.2.2.1.zip) |
+
+四个包不能混用。
 
 ### 兼容环境
 
@@ -123,11 +132,20 @@ Unity 日志：%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\Player.l
 
 ### Download
 
-- Latest release: [GitHub Releases](https://github.com/wzxnb2333/HK-new-debugmod-legacy/releases/latest)
-- v1.0.0: [DebugMod-Legacy-1.5.78.zip](https://github.com/wzxnb2333/HK-new-debugmod-legacy/releases/download/v1.0.0/DebugMod-Legacy-1.5.78.zip)
+- Current package: [DebugMod-Legacy-1.5.78.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.5.78.zip)
+- Checksums: [SHA256SUMS.txt](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/SHA256SUMS.txt)
 - Modding API v77: [official release](https://github.com/hk-modding/api/releases/tag/1.5.78.11833-77)
 
-The repository release version is `v1.0.0`. The assembly version remains `1.4.10.5` for compatibility with the original DebugMod, and the in-game version contains the `legacy-1.5.78` suffix.
+The consolidated release tag is `v1.4.10.5-r2`; the standalone repository's `v1.0.0` tag remains available. The assembly version stays at `1.4.10.5` for compatibility with the original DebugMod, and the in-game version contains the `legacy-1.5.78` suffix.
+
+| Game version | Branch | Fixed download |
+| --- | --- | --- |
+| 1.5.12620 / Unity 6 | [`latest`](https://github.com/wzxnb2333/New.HK.Debug/tree/latest) | [DebugMod-Unity6-1.5.12620.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Unity6-1.5.12620.zip) |
+| **1.5.78.11833** | [`legacy/1.5.78`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.5.78) | [DebugMod-Legacy-1.5.78.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.5.78.zip) |
+| 1.4.3.2 | [`legacy/1.4.3.2`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.4.3.2) | [DebugMod-Legacy-1.4.3.2.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.4.3.2.zip) |
+| 1.2.2.1 | [`legacy/1.2.2.1`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.2.2.1) | [DebugMod-Legacy-1.2.2.1.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.2.2.1.zip) |
+
+Packages are not interchangeable.
 
 ### Compatibility
 
@@ -209,6 +227,6 @@ Close the game and remove `<LEGACY_GAME_DIR>\hollow_knight_Data\Managed\Mods\Deb
 
 ### Project relationship and credits
 
-This repository keeps the original commit history from [TheMulhima/HollowKnight.DebugMod](https://github.com/TheMulhima/HollowKnight.DebugMod). The Unity 6 port is maintained separately at [wzxnb2333/HollowKnight.DebugMod](https://github.com/wzxnb2333/HollowKnight.DebugMod).
+This branch keeps the original commit history from [TheMulhima/HollowKnight.DebugMod](https://github.com/TheMulhima/HollowKnight.DebugMod). All supported builds are maintained at [wzxnb2333/New.HK.Debug](https://github.com/wzxnb2333/New.HK.Debug).
 
 Original DebugMod contributors include Seanpr, 56, The Embraced One, KDT, Mulhima, Cerpin, DemoJameson, Magnetic Pizza, jhearom, pseudorandomhk, Flib, flukebull, SFGrenade, and other project contributors.
