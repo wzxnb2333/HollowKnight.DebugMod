@@ -1,3 +1,5 @@
+param([switch]$RequireArtifacts)
+
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 
@@ -150,6 +152,62 @@ try {
     $missingEnglish = @($zh.Keys | Where-Object { -not $en.ContainsKey($_) })
     if ($missingChinese.Count -or $missingEnglish.Count) {
         throw "Language dictionaries have different keys"
+    }
+
+    Assert-Contains "README.md" 'Hollow Knight DebugMod Legacy 1.2.2.1'
+    Assert-Contains "README.md" 'Settings 1.2.2.1.json'
+    Assert-Contains "README.md" 'Savestates 1.2.2.1'
+    Assert-NotContains "README.md" 'Hollow Knight DebugMod Legacy 1.4.3.2'
+
+    if ($RequireArtifacts) {
+        $archive = "Source\DebugMod-Legacy-1.2.2.1.zip"
+        $binary = "Source\bin\Release\DebugMod.dll"
+        $deployed = "D:\HK_ver\1221\hollow_knight_Data\Managed\Mods\DebugMod.dll"
+        foreach ($path in @($archive, $binary, $deployed, "Source\bin\Release\DebugMod.pdb",
+            "Source\bin\Release\DebugMod.xml", "Source\SHA.txt", "Source\VERSION.txt")) {
+            Assert-File $path
+        }
+
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $archive))
+        try {
+            $expectedEntries = @("DebugMod.dll", "DebugMod.pdb", "DebugMod.xml", "README.md")
+            $actualEntries = @($zip.Entries | ForEach-Object FullName | Sort-Object)
+            if (($actualEntries -join "|") -ne (($expectedEntries | Sort-Object) -join "|")) {
+                throw "Release ZIP has unexpected entries: $($actualEntries -join ', ')"
+            }
+
+            $readmeEntry = $zip.GetEntry("README.md")
+            $reader = New-Object System.IO.StreamReader($readmeEntry.Open())
+            try { $zipReadme = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            if ($zipReadme -notmatch 'Legacy 1\.2\.2\.1' -or $zipReadme -match 'Legacy 1\.4\.3\.2') {
+                throw "Release ZIP contains an outdated README"
+            }
+
+            $dllEntry = $zip.GetEntry("DebugMod.dll")
+            $sha = [System.Security.Cryptography.SHA256]::Create()
+            try {
+                $stream = $dllEntry.Open()
+                try { $zipDllHash = ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace("-", "") }
+                finally { $stream.Dispose() }
+            }
+            finally { $sha.Dispose() }
+        }
+        finally { $zip.Dispose() }
+
+        $binaryHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $binary).Hash
+        $deployedHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $deployed).Hash
+        if ($zipDllHash -ne $binaryHash -or $deployedHash -ne $binaryHash) {
+            throw "Repository, deployed, and ZIP DLL hashes differ"
+        }
+
+        $archiveHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash
+        if ((Get-Content -Raw -LiteralPath "Source\SHA.txt") -notmatch [regex]::Escape($archiveHash)) {
+            throw "SHA.txt does not match the release ZIP"
+        }
+        if ((Get-Content -Raw -LiteralPath "Source\VERSION.txt").Trim() -ne "1.4.10.5") {
+            throw "VERSION.txt must contain 1.4.10.5"
+        }
     }
 
     "Legacy 1.2.2.1 validation passed"
