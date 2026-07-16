@@ -6,7 +6,18 @@
 的社区 Fork，适配 Windows Steam 版 Hollow Knight `1.5.12620`、Unity
 `6000.0.61f1` 和 BepInEx `5.4.23.4`。
 
-最新版本：[GitHub Releases](https://github.com/wzxnb2333/HollowKnight.DebugMod/releases/latest)
+当前正式包：[DebugMod-Unity6-1.5.12620.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Unity6-1.5.12620.zip)
+
+## 版本与下载
+
+| 游戏版本 | 分支 | 固定下载 |
+| --- | --- | --- |
+| **1.5.12620 / Unity 6** | [`latest`](https://github.com/wzxnb2333/New.HK.Debug/tree/latest) | [DebugMod-Unity6-1.5.12620.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Unity6-1.5.12620.zip) |
+| 1.5.78.11833 | [`legacy/1.5.78`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.5.78) | [DebugMod-Legacy-1.5.78.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.5.78.zip) |
+| 1.4.3.2 | [`legacy/1.4.3.2`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.4.3.2) | [DebugMod-Legacy-1.4.3.2.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.4.3.2.zip) |
+| 1.2.2.1 | [`legacy/1.2.2.1`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.2.2.1) | [DebugMod-Legacy-1.2.2.1.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.2.2.1.zip) |
+
+四个包必须匹配对应游戏版本，不能混用。发布校验值见同一 Release 内的 [`SHA256SUMS.txt`](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/SHA256SUMS.txt)。
 
 ## 主要变化
 
@@ -35,8 +46,7 @@
 1. 下载并安装 [BepInEx 5.4.23.4 x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.4)
    到 Hollow Knight 游戏根目录。
 2. 启动并退出游戏一次，确认生成 `BepInEx/LogOutput.log`。
-3. 从本仓库的 [最新 Release](https://github.com/wzxnb2333/HollowKnight.DebugMod/releases/latest)
-   下载 `DebugMod.zip`。
+3. 下载正式包 [DebugMod-Unity6-1.5.12620.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Unity6-1.5.12620.zip)。
 4. 将 `DebugMod.dll` 放入：
 
    ```text
@@ -118,7 +128,18 @@ This is a community fork of
 updated for the Windows Steam build of Hollow Knight `1.5.12620`, Unity
 `6000.0.61f1`, and BepInEx `5.4.23.4`.
 
-Latest version: [GitHub Releases](https://github.com/wzxnb2333/HollowKnight.DebugMod/releases/latest)
+Current release: [DebugMod-Unity6-1.5.12620.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Unity6-1.5.12620.zip)
+
+## Supported builds
+
+| Game version | Branch | Fixed download |
+| --- | --- | --- |
+| **1.5.12620 / Unity 6** | [`latest`](https://github.com/wzxnb2333/New.HK.Debug/tree/latest) | [DebugMod-Unity6-1.5.12620.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Unity6-1.5.12620.zip) |
+| 1.5.78.11833 | [`legacy/1.5.78`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.5.78) | [DebugMod-Legacy-1.5.78.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.5.78.zip) |
+| 1.4.3.2 | [`legacy/1.4.3.2`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.4.3.2) | [DebugMod-Legacy-1.4.3.2.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.4.3.2.zip) |
+| 1.2.2.1 | [`legacy/1.2.2.1`](https://github.com/wzxnb2333/New.HK.Debug/tree/legacy/1.2.2.1) | [DebugMod-Legacy-1.2.2.1.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Legacy-1.2.2.1.zip) |
+
+Packages are not interchangeable. Verify downloads against [`SHA256SUMS.txt`](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/SHA256SUMS.txt) from the same release.
 
 ## Highlights
 
@@ -139,7 +160,7 @@ compatibility layer.
 1. Install [BepInEx 5.4.23.4 x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.4)
    into the Hollow Knight game directory.
 2. Start and close the game once, then confirm that `BepInEx/LogOutput.log` exists.
-3. Download `DebugMod.zip` from the [latest Release](https://github.com/wzxnb2333/HollowKnight.DebugMod/releases/latest).
+3. Download [DebugMod-Unity6-1.5.12620.zip](https://github.com/wzxnb2333/New.HK.Debug/releases/download/v1.4.10.5-r2/DebugMod-Unity6-1.5.12620.zip).
 4. Place `DebugMod.dll` at:
 
    ```text
