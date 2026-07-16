@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
-using Newtonsoft.Json;
+using System.Text;
 using UnityEngine;
 
 namespace DebugMod.Helpers
@@ -95,14 +95,95 @@ namespace DebugMod.Helpers
                 using Stream stream = assembly.GetManifestResourceStream(resourceName);
                 if (stream == null) throw new FileNotFoundException("Embedded language resource not found", resourceName);
                 using StreamReader reader = new StreamReader(stream);
-                return JsonConvert.DeserializeObject<Dictionary<string, string>>(reader.ReadToEnd())
-                    ?? new Dictionary<string, string>();
+                return ParseFlatStringTable(reader.ReadToEnd());
             }
             catch (Exception exception)
             {
                 DebugMod.instance?.LogError($"Unable to load {resourceName}: {exception}");
                 return new Dictionary<string, string>();
             }
+        }
+
+        private static Dictionary<string, string> ParseFlatStringTable(string json)
+        {
+            Dictionary<string, string> values = new Dictionary<string, string>();
+            int index = 0;
+            SkipWhitespace(json, ref index);
+            Expect(json, ref index, '{');
+            SkipWhitespace(json, ref index);
+            if (index < json.Length && json[index] == '}') return values;
+
+            while (true)
+            {
+                string key = ReadString(json, ref index);
+                SkipWhitespace(json, ref index);
+                Expect(json, ref index, ':');
+                SkipWhitespace(json, ref index);
+                values[key] = ReadString(json, ref index);
+                SkipWhitespace(json, ref index);
+
+                if (index < json.Length && json[index] == ',')
+                {
+                    index++;
+                    SkipWhitespace(json, ref index);
+                    continue;
+                }
+
+                Expect(json, ref index, '}');
+                SkipWhitespace(json, ref index);
+                if (index != json.Length) throw new FormatException("Unexpected text after localization table");
+                return values;
+            }
+        }
+
+        private static string ReadString(string json, ref int index)
+        {
+            Expect(json, ref index, '"');
+            StringBuilder value = new StringBuilder();
+            while (index < json.Length)
+            {
+                char character = json[index++];
+                if (character == '"') return value.ToString();
+                if (character != '\\')
+                {
+                    value.Append(character);
+                    continue;
+                }
+
+                if (index >= json.Length) break;
+                character = json[index++];
+                switch (character)
+                {
+                    case '"': value.Append('"'); break;
+                    case '\\': value.Append('\\'); break;
+                    case '/': value.Append('/'); break;
+                    case 'b': value.Append('\b'); break;
+                    case 'f': value.Append('\f'); break;
+                    case 'n': value.Append('\n'); break;
+                    case 'r': value.Append('\r'); break;
+                    case 't': value.Append('\t'); break;
+                    case 'u':
+                        if (index + 4 > json.Length) throw new FormatException("Incomplete Unicode escape");
+                        value.Append((char)Convert.ToInt32(json.Substring(index, 4), 16));
+                        index += 4;
+                        break;
+                    default: throw new FormatException("Unsupported escape sequence");
+                }
+            }
+
+            throw new FormatException("Unterminated localization string");
+        }
+
+        private static void SkipWhitespace(string json, ref int index)
+        {
+            while (index < json.Length && char.IsWhiteSpace(json[index])) index++;
+        }
+
+        private static void Expect(string json, ref int index, char expected)
+        {
+            if (index >= json.Length || json[index] != expected)
+                throw new FormatException("Expected '" + expected + "' in localization table");
+            index++;
         }
 
         private static Font FindLoadedFont(bool requireChinese)

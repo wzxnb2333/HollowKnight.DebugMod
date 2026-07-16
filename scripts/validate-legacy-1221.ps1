@@ -1,0 +1,140 @@
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+
+function Assert-File([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        throw "Required file is missing: $Path"
+    }
+}
+
+function Assert-Contains([string]$Path, [string]$Text) {
+    if (-not (Select-String -LiteralPath $Path -SimpleMatch $Text -Quiet)) {
+        throw "$Path is missing: $Text"
+    }
+}
+
+function Assert-NotContains([string]$Path, [string]$Text) {
+    if (Select-String -LiteralPath $Path -SimpleMatch $Text -Quiet) {
+        throw "$Path contains unsupported text: $Text"
+    }
+}
+
+Push-Location -LiteralPath $root
+try {
+    foreach ($path in @(
+        "Source\DebugMod.cs",
+        "Source\Settings.cs",
+        "Source\Helpers\Localization.cs",
+        "Source\GUIController.cs",
+        "Source\InfoPanel.cs",
+        "Source\MonoBehaviours\TimeScale.cs",
+        "Source\BindableFunctions\Misc.cs",
+        "Source\Languages\en.json",
+        "Source\Languages\zh.json",
+        "Source\LocalBuildProperties_example.props"
+    )) { Assert-File $path }
+
+    [xml]$project = Get-Content -Raw -LiteralPath "Source\DebugMod.csproj"
+    $targetFrameworks = @($project.Project.PropertyGroup.TargetFramework | Where-Object { $_ })
+    if ($targetFrameworks -notcontains "net35") { throw "DebugMod.csproj must target net35" }
+
+    $allowedReferences = @(
+        "Assembly-CSharp", "Assembly-CSharp-firstpass", "PlayMaker", "UnityEngine",
+        "UnityEngine.UI", "mscorlib", "System", "System.Core"
+    )
+    $references = @($project.Project.ItemGroup.Reference | Where-Object { $_.Include })
+    $referenceNames = @($references | ForEach-Object { ([string]$_.Include -split ',')[0] })
+    foreach ($name in $allowedReferences) {
+        if ($referenceNames -notcontains $name) { throw "Required 1.2.2.1 project reference is missing: $name" }
+    }
+    foreach ($name in $referenceNames) {
+        if ($allowedReferences -notcontains $name) { throw "Unsupported 1.2.2.1 project reference: $name" }
+    }
+    foreach ($reference in $references) {
+        if ([string]$reference.HintPath -notmatch '^\$\(HollowKnightFolder\)\\') {
+            throw "Project reference must come from HollowKnightFolder: $($reference.Include)"
+        }
+    }
+
+    Assert-Contains "Source\LocalBuildProperties_example.props" "Hollow Knight 1.2.2.1"
+    Assert-Contains ".gitignore" "LocalBuildProperties.props"
+    if (git ls-files --error-unmatch "Source/LocalBuildProperties.props" 2>$null) {
+        throw "Source/LocalBuildProperties.props must remain untracked"
+    }
+
+    $sourceFiles = @(Get-ChildItem -Recurse -File -LiteralPath "Source" -Filter "*.cs")
+    foreach ($file in $sourceFiles) {
+        foreach ($unsupportedText in @(
+            "Newtonsoft", "MonoMod", "MMHOOK", "JetBrains", "ValueTupleBridge",
+            "ModInterop", "Vector2Int", "TimeController", "QuitToMenu"
+        )) { Assert-NotContains $file.FullName $unsupportedText }
+    }
+    $allSource = ($sourceFiles | ForEach-Object { Get-Content -Raw -LiteralPath $_.FullName }) -join "`n"
+    if ($allSource -match '\bOn\.') { throw "Source contains unsupported runtime detours" }
+    if ($allSource -match '(?:List|IEnumerable|Dictionary)<\s*\(' -or $allSource -match 'foreach\s*\(\s*\(') {
+        throw "Source contains runtime tuple syntax"
+    }
+
+    Assert-Contains "Source\DebugMod.cs" "public class DebugMod : Mod, ITogglableMod"
+    foreach ($unsupportedText in @("GetPreloadNames", "preloadedObjects", "GlobalSettings.json")) {
+        Assert-NotContains "Source\DebugMod.cs" $unsupportedText
+    }
+    Assert-Contains "Source\DebugMod.cs" "ModHooks.Instance"
+    Assert-Contains "Source\DebugMod.cs" "SceneManager.activeSceneChanged"
+    Assert-Contains "Source\DebugMod.cs" "public void Unload()"
+
+    Assert-Contains "Source\Settings.cs" 'Settings 1.2.2.1.json'
+    Assert-Contains "Source\Settings.cs" '.corrupt-'
+    Assert-Contains "Source\Settings.cs" 'File.Replace('
+    Assert-Contains "Source\Settings.cs" 'class KeyBindEntry'
+    Assert-Contains "Source\Settings.cs" 'int KeyCode'
+    foreach ($field in @(
+        "ConsoleVisible", "EnemiesPanelVisible", "HelpPanelVisible", "InfoPanelVisible",
+        "MinInfoPanelVisible", "CurrentInfoPanelName", "SaveStatePanelVisible",
+        "SaveStatePanelExpanded", "TopMenuVisible", "AllUiSuppressed", "UiLanguage",
+        "MainPanelCurrentTab", "FirstRun", "NumPadForSaveStates", "ShowHitBoxes",
+        "MaxSaveStates", "MaxSavePages", "AmountToMove", "NoClipSpeedModifier",
+        "ShowCursorWhileUnpaused", "SaveStateGlitchFixes", "ClearSaveStatePanel", "PanthLoadDelay"
+    )) { Assert-Contains "Source\Settings.cs" $field }
+    Assert-NotContains "Source\Settings.cs" "IModSettings"
+    Assert-NotContains "Source\Settings.cs" "DebugMod.GlobalSettings.json"
+
+    Assert-Contains "Source\Helpers\Localization.cs" "CurrentLanguage()"
+    Assert-Contains "Source\Helpers\Localization.cs" "Languages.en.json"
+    Assert-Contains "Source\Helpers\Localization.cs" "Languages.zh.json"
+    Assert-Contains "Source\Helpers\Localization.cs" "ParseFlatStringTable"
+    Assert-NotContains "Source\UI\Canvas\CanvasTextField.cs" "On.InControl.HollowKnightInputModule"
+    Assert-Contains "Source\UI\Canvas\CanvasTextField.cs" "inputWasEnabled"
+    Assert-Contains "Source\UI\Canvas\CanvasTextField.cs" "RestoreInput()"
+
+    Assert-Contains "Source\BindableFunctions\Visual.cs" "ModHooks.Instance.CursorHook"
+    Assert-Contains "Source\GUIController.cs" "Cursor.visible = true;"
+    Assert-Contains "Source\GUIController.cs" "int requestedHitboxState = DebugMod.settings.ShowHitBoxes;"
+    Assert-NotContains "Source\GUIController.cs" "AllUiSuppressed ? 0"
+    Assert-Contains "Source\MonoBehaviours\TimeScale.cs" "Time.timeScale"
+    Assert-Contains "Source\MonoBehaviours\TimeScale.cs" "Time.timeScale = 1f;"
+    Assert-NotContains "Source\BindableFunctions\Misc.cs" "SaveLevelState"
+    Assert-NotContains "Source\BindableFunctions\Misc.cs" 'name = "Refresh Scene Data"'
+    Assert-NotContains "Source\BindableFunctions\Misc.cs" 'name = "Block Scene Data Changes"'
+
+    if (Test-Path -LiteralPath "Source\SaveStates\PanthSaveState.cs") {
+        throw "Source\SaveStates\PanthSaveState.cs must be removed"
+    }
+    foreach ($file in $sourceFiles) {
+        Assert-NotContains $file.FullName "PanthSaveState"
+        Assert-NotContains $file.FullName "Pantheon"
+    }
+
+    $en = Get-Content -Raw -Encoding UTF8 -LiteralPath "Source\Languages\en.json" | ConvertFrom-Json -AsHashtable
+    $zh = Get-Content -Raw -Encoding UTF8 -LiteralPath "Source\Languages\zh.json" | ConvertFrom-Json -AsHashtable
+    $missingChinese = @($en.Keys | Where-Object { -not $zh.ContainsKey($_) })
+    $missingEnglish = @($zh.Keys | Where-Object { -not $en.ContainsKey($_) })
+    if ($missingChinese.Count -or $missingEnglish.Count) {
+        throw "Language dictionaries have different keys"
+    }
+
+    "Legacy 1.2.2.1 validation passed"
+}
+finally {
+    Pop-Location
+}

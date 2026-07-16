@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using DebugMod.Canvas;
 using DebugMod.InfoPanels;
 using DebugMod.UI;
-using JetBrains.Annotations;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -136,13 +135,11 @@ namespace DebugMod
             }
         }
 
-        [PublicAPI]
         public static void CreateCustomInfoPanel(string Name, bool ShowSprite)
         {
             AddCustomPanel(Name, new CustomPanelDefinition { ShowSprite = ShowSprite });
         }
 
-        [PublicAPI]
         public static void AddInfoToPanel(string Name, float xLabel, float xInfo, float y, string label,
             Func<string> textFunc)
         {
@@ -158,13 +155,11 @@ namespace DebugMod
             RequestRebuild();
         }
 
-        [PublicAPI]
         public static void CreateSimpleInfoPanel(string Name, float sep)
         {
             AddCustomPanel(Name, new CustomPanelDefinition { SimpleSeparation = sep });
         }
 
-        [PublicAPI]
         public static void AddInfoToSimplePanel(string Name, string label, Func<string> textFunc)
         {
             if (!CustomPanelData.TryGetValue(Name, out CustomPanelDefinition definition))
@@ -184,7 +179,6 @@ namespace DebugMod
             RequestRebuild();
         }
 
-        [PublicAPI]
         public static void AddInfoPanel(string Name, TogglableInfoPanel p)
         {
             if (PanelOrder.Contains(Name))

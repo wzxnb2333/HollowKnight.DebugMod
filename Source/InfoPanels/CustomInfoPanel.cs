@@ -9,8 +9,7 @@ namespace DebugMod.InfoPanels
     {
         public bool ShowSprite;
 
-        protected List<(float xLabel, float xInfo, float y, string label, Func<string> textFunc)>
-            PanelBuildInfo = new List<(float, float, float, string, Func<string>)>();
+        protected List<PanelEntry> PanelBuildInfo = new List<PanelEntry>();
 
         private Dictionary<string, Func<string>> UpdateActions;
 
@@ -44,14 +43,14 @@ namespace DebugMod.InfoPanels
             UpdateActions = new Dictionary<string, Func<string>>();
             int counter = 0;
 
-            foreach ((float xLabel, float xInfo, float y, string label, Func<string> textFunc) entry in PanelBuildInfo)
+            foreach (PanelEntry entry in PanelBuildInfo)
             {
-                panel.AddText($"Label-{counter++}", entry.label, new Vector2(entry.xLabel, entry.y),
+                panel.AddText($"Label-{counter++}", entry.Label, new Vector2(entry.XLabel, entry.Y),
                     Vector2.zero, GUIController.Instance.arial, 15);
                 string infoName = $"Info-{counter}";
-                panel.AddText(infoName, string.Empty, new Vector2(entry.xInfo, entry.y + 4f), Vector2.zero,
+                panel.AddText(infoName, string.Empty, new Vector2(entry.XInfo, entry.Y + 4f), Vector2.zero,
                     GUIController.Instance.trajanNormal);
-                UpdateActions.Add(infoName, entry.textFunc);
+                UpdateActions.Add(infoName, entry.TextFunc);
             }
 
             panel.FixRenderOrder();
@@ -69,7 +68,25 @@ namespace DebugMod.InfoPanels
 
         public void AddInfo(float xLabel, float xInfo, float y, string label, Func<string> textFunc)
         {
-            PanelBuildInfo.Add((xLabel, xInfo, y, label, textFunc));
+            PanelBuildInfo.Add(new PanelEntry(xLabel, xInfo, y, label, textFunc));
+        }
+
+        protected sealed class PanelEntry
+        {
+            internal readonly float XLabel;
+            internal readonly float XInfo;
+            internal readonly float Y;
+            internal readonly string Label;
+            internal readonly Func<string> TextFunc;
+
+            internal PanelEntry(float xLabel, float xInfo, float y, string label, Func<string> textFunc)
+            {
+                XLabel = xLabel;
+                XInfo = xInfo;
+                Y = y;
+                Label = label;
+                TextFunc = textFunc;
+            }
         }
     }
 }

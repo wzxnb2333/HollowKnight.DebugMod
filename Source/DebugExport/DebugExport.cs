@@ -2,11 +2,9 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using MonoMod.ModInterop;
 
 namespace DebugMod
 {
-    [ModExportName(nameof(DebugMod))]
     public static class DebugExport
     {
         public static void AddActionToKeyBindList(Action method, string name, string category) 

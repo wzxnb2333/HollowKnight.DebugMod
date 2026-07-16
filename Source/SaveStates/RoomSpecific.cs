@@ -141,11 +141,10 @@ namespace DebugMod
         {
             scene = scene.ToLower();
             if (ColoSaveState.coloScenes.Contains(scene)) return new RoomSpecificData(ColoSaveState.SaveColoScene(scene), 0);
-            if (BossSequenceController.IsInSequence) return PanthSaveState.SavePanthScene(scene);
             //insert other room specifics here
             return new RoomSpecificData("0", 0);
         }
-        internal static void DoRoomSpecific(string scene, string options, int specialIndex)//index currently used for panth functionality (options is the sequencer, index is boss index, this cant be done by iteration because bench rooms repeat)
+        internal static void DoRoomSpecific(string scene, string options, int specialIndex)
         {
             // caps in scene names change across versions
             int legacyOptions = 0;
@@ -156,15 +155,6 @@ namespace DebugMod
                 ColoSaveState.LoadColoScene(scene, options);
                 return;
             }
-            //TODO: Fix SetupNewBossScene() in PanthSaveState.cs so we can call LoadPanthScene here
-            
-            if (PanthSaveState.panthSequences.Contains(options))
-            {
-                //Console.AddLine("Loading Pantheon Sequencer");
-                //PanthSaveState.LoadPanthScene(options, specialIndex);
-                return;
-            }
-            
             try 
             {
                 legacyOptions = int.Parse(options); 

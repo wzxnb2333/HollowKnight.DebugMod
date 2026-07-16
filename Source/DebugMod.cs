@@ -2,20 +2,13 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Reflection;
-//we now use ienumerator so this is required (lost my mind over this)
-using System.Collections;
 using System.Linq;
 using System.Security.Cryptography;
-using System.Text;
 using Modding;
-using MonoMod.ModInterop;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using GlobalEnums;
-using JetBrains.Annotations;
-using UnityEngine.UI;
 using Object = UnityEngine.Object;
-using Random = UnityEngine.Random;
 
 namespace DebugMod
 {
@@ -33,7 +26,7 @@ namespace DebugMod
         }
     }
 
-    public class DebugMod : Mod<SaveSettings, GlobalSettings>, ITogglableMod
+    public class DebugMod : Mod, ITogglableMod
     {
         public override string GetVersion()
         {
@@ -47,7 +40,7 @@ namespace DebugMod
 
             string hash = BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
 
-            return $"{ver}-legacy-1.4.3.2-{hash.Substring(0, 6)}";
+            return $"{ver}-legacy-1.2.2.1-{hash.Substring(0, 6)}";
         }
 
         private static GameManager _gm;
@@ -70,12 +63,6 @@ namespace DebugMod
         internal static Collider2D RefHeroCollider => _refHeroCollider != null ? _refHeroCollider : (_refHeroCollider = RefKnight.GetComponent<Collider2D>());
         internal static Collider2D RefHeroBox => _refHeroBox != null ? _refHeroBox : (_refHeroBox = RefKnight.transform.Find("HeroBox").GetComponent<Collider2D>());
 
-        //used to stop hazard coros
-        internal static IEnumerator CurrentHazardCoro;
-
-        internal static IEnumerator CurrentInvulnCoro;
-
-
         internal static DebugMod instance;
 
         //internal static int NailDamage;
@@ -88,7 +75,6 @@ namespace DebugMod
             set
             {
                 _settings = value ?? new GlobalSettings();
-                if (instance != null) instance.GlobalSettings = _settings;
             }
         }
 
@@ -111,12 +97,6 @@ namespace DebugMod
         internal static bool PauseGameNoUIActive = false;
         internal static bool savestateFixes = true;
         public static bool overrideLoadLockout = false;
-
-        internal static GameObject Panth1Prefab;
-        internal static GameObject Panth2Prefab;
-        internal static GameObject Panth3Prefab;
-        internal static GameObject Panth4Prefab;
-        internal static GameObject Panth5Prefab;
 
         internal static Dictionary<string, BindableAction> bindMethods = new Dictionary<string, BindableAction>();
         internal static Dictionary<string, BindableAction> AdditionalBindMethods = new Dictionary<string, BindableAction>();
@@ -144,7 +124,7 @@ namespace DebugMod
 
         private void InitializeRuntime()
         {
-            settings = GlobalSettings;
+            settings = SettingsStorage.Load();
             instance.Log("Initializing");
 
             float startTime = Time.realtimeSinceStartup;
@@ -211,10 +191,6 @@ namespace DebugMod
             ModHooks.Instance.TakeHealthHook += PlayerDamaged;
             ModHooks.Instance.ApplicationQuitHook += PersistSettings;
 
-            //hooks needed for savestate fixes
-            On.HeroController.HazardRespawn += OnHazardRespawn;
-            On.HeroController.Invulnerable += OnInvulnerable;
-
             if (settings.ShowCursorWhileUnpaused)
             {
                 BindableFunctions.SetAlwaysShowCursor();
@@ -224,30 +200,13 @@ namespace DebugMod
             GUIController.Instance.BuildMenus();
             PlayerDeathWatcher.Init();
             SceneWatcher.Init();
+            instance.LogWarn("Refresh Scene Data and Block Scene Data Changes are unavailable on 1.2.2.1.");
 
             KeyBindLock = false;
             TimeScaleActive = false;
 
 
             Console.AddLine("New session started " + DateTime.Now);
-        }
-
-        public override void Initialize(Dictionary<string, Dictionary<string, GameObject>> preloadedObjects)
-        {
-            if (preloadedObjects != null)
-            {
-                Panth1Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (1)"];
-                Panth2Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (2)"];
-                Panth3Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (3)"];
-                Panth4Prefab = preloadedObjects["GG_Atrium"]["GG_Challenge_Door (4)"];
-                Panth5Prefab = preloadedObjects["GG_Atrium_Roof"]["GG_Final_Challenge_Door"];
-                Object.DontDestroyOnLoad(Panth1Prefab);
-                Object.DontDestroyOnLoad(Panth2Prefab);
-                Object.DontDestroyOnLoad(Panth3Prefab);
-                Object.DontDestroyOnLoad(Panth4Prefab);
-                Object.DontDestroyOnLoad(Panth5Prefab);
-            }
-            base.Initialize(preloadedObjects);
         }
 
         public void Unload()
@@ -279,21 +238,11 @@ namespace DebugMod
             ModHooks.Instance.BeforeSceneLoadHook -= OnLevelUnload;
             ModHooks.Instance.TakeHealthHook -= PlayerDamaged;
             ModHooks.Instance.ApplicationQuitHook -= PersistSettings;
-            On.HeroController.HazardRespawn -= OnHazardRespawn;
-            On.HeroController.Invulnerable -= OnInvulnerable;
-            On.SetVersionNumber.Start -= ChangeVersionNumber;
-            On.MenuStyleTitle.SetTitle -= FixMenuTitle;
-
             BindableFunctions.UnsetAlwaysShowCursor();
-            BindableFunctions.ClearSceneDataHook?.Invoke();
-            BindableFunctions.ClearSceneDataHook = null;
             SceneWatcher.Unload();
             PlayerDeathWatcher.Unload();
             global::DebugMod.Hitbox.ShadeSpawnLocation.UnloadAll();
             GUIController.Shutdown();
-
-            GameObject easterEgg = GameObject.Find("DebugEasterEgg");
-            if (easterEgg != null) Object.Destroy(easterEgg);
 
             if (GameManager.instance != null)
             {
@@ -306,8 +255,6 @@ namespace DebugMod
             RestoreRuntimeStateForUnload();
             SaveStateManager.CancelSlotSelection();
             saveStateManager = null;
-            CurrentHazardCoro = null;
-            CurrentInvulnCoro = null;
             KeyBindLock = false;
             TimeScaleActive = false;
             PauseGameNoUIActive = false;
@@ -367,71 +314,7 @@ namespace DebugMod
         public DebugMod()
         {
             instance = this;
-            // Register exports early so other mods can use them when initializing
-            typeof(DebugExport).ModInterop();
-
-            // idk
-            DoTrollMenu();
         }
-
-        #region Troll Menu
-        private static int chooser;
-        private static bool OpenedSave;
-        private void DoTrollMenu()
-        {
-            chooser = Random.Range(1, 1000);
-            OpenedSave = false;
-            if (chooser != 1) return;
-            GameObject DebugEasterEgg = new GameObject("DebugEasterEgg");
-            Object.DontDestroyOnLoad(DebugEasterEgg);
-
-            On.SetVersionNumber.Start += ChangeVersionNumber;
-            On.MenuStyleTitle.SetTitle += FixMenuTitle;
-        }
-
-        private void FixMenuTitle(On.MenuStyleTitle.orig_SetTitle orig, MenuStyleTitle self, int index)
-        {
-            if (GameObject.Find("DebugEasterEgg") == null) orig(self, index);
-            else if (OpenedSave) orig(self, index);
-
-            else
-            {
-                Log("Running");
-                MenuStyleTitle.TitleSpriteCollection spriteCollection =
-                    index < 0 || index >= self.TitleSprites.Length
-                        ? self.DefaultTitleSprite
-                        : self.TitleSprites[index];
-
-                Texture2D RealTitle_texture = new Texture2D(1, 1);
-                using (Stream stream = Assembly.GetExecutingAssembly()
-                    .GetManifestResourceStream("DebugMod.Images.SilkNever.png"))
-                {
-                    byte[] bytes = new byte[stream.Length];
-                    stream.Read(bytes, 0, bytes.Length);
-                    RealTitle_texture.LoadImage(bytes, false);
-                    RealTitle_texture.name = "SilkNever";
-                }
-
-                var RealTitle = Sprite.Create(RealTitle_texture,
-                    new Rect(0, 0, RealTitle_texture.width, RealTitle_texture.height),
-                    new Vector2(0.5f, 0.5f), spriteCollection.Default.pixelsPerUnit, 0, SpriteMeshType.FullRect);
-
-                self.Title.sprite = RealTitle;
-            }
-        }
-
-        private void ChangeVersionNumber(On.SetVersionNumber.orig_Start orig, SetVersionNumber self)
-        {
-            Text textUi = ReflectionHelper.GetField<SetVersionNumber, Text>(self, "textUi");
-
-            if (!(textUi != null)) return;
-            
-            string VersionNumber = OpenedSave ? Constants.GAME_VERSION : "1.2.2.1";
-            StringBuilder stringBuilder = new StringBuilder(VersionNumber);
-            textUi.text = stringBuilder.ToString();
-        }
-
-        #endregion
 
 
         internal static void ResetKeyBinds()
@@ -483,21 +366,8 @@ namespace DebugMod
 
         private void PersistSettings()
         {
-            SaveGlobalSettings();
+            SettingsStorage.Save(settings);
             instance.Log("Saved");
-        }
-
-        //preloading required for pantheon savestates
-        public override List<(string, string)> GetPreloadNames()
-        {
-            return new List<(string, string)>
-            {
-                ("GG_Atrium", "GG_Challenge_Door (1)"),
-                ("GG_Atrium", "GG_Challenge_Door (2)"),
-                ("GG_Atrium", "GG_Challenge_Door (3)"),
-                ("GG_Atrium", "GG_Challenge_Door (4)"),
-                ("GG_Atrium_Roof", "GG_Final_Challenge_Door"),
-        };
         }
 
         private int PlayerDamaged(int damageAmount)
@@ -514,26 +384,10 @@ namespace DebugMod
             return damage;
         }
 
-        //save coros so they can be forcibly stopped
-        public static IEnumerator OnHazardRespawn(On.HeroController.orig_HazardRespawn orig, HeroController self)
-        {
-            CurrentHazardCoro = orig(self);
-            return CurrentHazardCoro;
-        }
-
-        public static IEnumerator OnInvulnerable(On.HeroController.orig_Invulnerable orig, HeroController self, float duration)
-        {
-            CurrentInvulnCoro = orig(self, duration);
-            return CurrentInvulnCoro;
-        }
         private void NewCharacter() => LoadCharacter(null);
 
         private void LoadCharacter(SaveGameData saveGameData)
         {
-            OpenedSave = true;
-            var DebugEasterEggChecker = GameObject.Find("DebugEasterEgg");
-            if (DebugEasterEggChecker != null) GameObject.Destroy(DebugEasterEggChecker);
-
             //NailDamage = saveGameData?.playerData.nailDamage ?? 5;
             
             Console.Reset();
@@ -618,7 +472,6 @@ namespace DebugMod
         /// <summary>
         /// Adds a menu to the top menu, with the provided name and button list.
         /// </summary>
-        [PublicAPI]
         public static void AddTopMenuContent(string MenuName, List<TopMenuButton> ButtonList)
         {
             if (string.IsNullOrEmpty(MenuName) || MenuName.Trim().Length == 0) throw new ArgumentException("Menu name is required", nameof(MenuName));
@@ -636,7 +489,6 @@ namespace DebugMod
         /// <summary>
         /// Add all public static methods on a type to the keybinds list. Methods must be decorated with the BindableMethod attribute.
         /// </summary>
-        [PublicAPI]
         public static void AddToKeyBindList(Type BindableFunctionsClass)
         {
             bool added = false;
@@ -662,7 +514,6 @@ namespace DebugMod
         /// <summary>
         /// Add an action to the keybinds list.
         /// </summary>
-        [PublicAPI]
         public static void AddActionToKeyBindList(Action method, string name, string category)
         {
             AddActionToKeyBindList(method, name, category, true);   
@@ -671,7 +522,6 @@ namespace DebugMod
         /// <summary>
         /// Add an action to the keybinds list.
         /// </summary>
-        [PublicAPI]
         public static void AddActionToKeyBindList(Action method, string name, string category, bool allowLock)
         {
             instance.Log($"Received Action: {name}");

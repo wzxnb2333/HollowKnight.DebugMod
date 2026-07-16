@@ -109,7 +109,15 @@ public class PanelBuilder : IDisposable
                 float y = t;
                 float width = ChildBreadth();
                 float height = length;
-                if (Horizontal) (x, y, width, height) = (y, x, height, width);
+                if (Horizontal)
+                {
+                    float oldX = x;
+                    float oldWidth = width;
+                    x = y;
+                    y = oldX;
+                    width = height;
+                    height = oldWidth;
+                }
 
                 entry.element.LocalPosition = new Vector2(x, y);
                 entry.element.Size = new Vector2(width, height);

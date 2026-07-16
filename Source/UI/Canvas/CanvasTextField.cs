@@ -14,27 +14,12 @@ public class CanvasTextField : CanvasText
     private InputField inputField;
     public event Action<string> OnSubmit;
     protected override bool Interactable => true;
-    private static bool hookActive;
-
-    static CanvasTextField()
-    {
-        InitializeHook();
-    }
-
-    internal static void InitializeHook()
-    {
-        if (hookActive) return;
-        hookActive = true;
-        On.InControl.HollowKnightInputModule.ProcessMove += ProcessMove;
-    }
+    private static bool inputSuppressed;
+    private static bool inputWasEnabled;
 
     internal static void UnloadHook()
     {
-        if (!hookActive) return;
-        hookActive = false;
-        On.InControl.HollowKnightInputModule.ProcessMove -= ProcessMove;
-        AnyFieldFocused = false;
-        InputManager.Enabled = true;
+        RestoreInput();
     }
 
     public CanvasTextField(string name) : base(name) { }
@@ -54,8 +39,7 @@ public class CanvasTextField : CanvasText
             OnSubmit?.Invoke(value);
             inputField.enabled = false;
             t.text = Text;
-            AnyFieldFocused = false;
-            InputManager.Enabled = true;
+            RestoreInput();
         });
 
         AddEventTrigger(EventTriggerType.PointerDown, _ =>
@@ -72,6 +56,8 @@ public class CanvasTextField : CanvasText
         inputField.enabled = true;
         inputField.Select();
         AnyFieldFocused = true;
+        inputWasEnabled = InputManager.Enabled;
+        inputSuppressed = true;
         InputManager.Enabled = false;
 
         Color selectionColor = inputField.selectionColor;
@@ -100,25 +86,17 @@ public class CanvasTextField : CanvasText
     {
         if (IsFocused())
         {
-            AnyFieldFocused = false;
-            InputManager.Enabled = true;
+            RestoreInput();
         }
 
         base.Destroy();
     }
 
-    private static void ProcessMove(On.InControl.HollowKnightInputModule.orig_ProcessMove orig,
-        HollowKnightInputModule self, PointerEventData eventData)
+    private static void RestoreInput()
     {
-        bool focusOnMouseHover = self.focusOnMouseHover;
-        if (AnyFieldFocused) self.focusOnMouseHover = false;
-        try
-        {
-            orig(self, eventData);
-        }
-        finally
-        {
-            self.focusOnMouseHover = focusOnMouseHover;
-        }
+        AnyFieldFocused = false;
+        if (!inputSuppressed) return;
+        InputManager.Enabled = inputWasEnabled;
+        inputSuppressed = false;
     }
 }

@@ -193,8 +193,6 @@ namespace DebugMod
         {
             if (cursorOverrideActive) return;
 
-            On.InputHandler.OnGUI -= CursorDisplayActive;
-            On.InputHandler.OnGUI += CursorDisplayActive;
             ModHooks.Instance.CursorHook -= CursorDisplayActive;
             ModHooks.Instance.CursorHook += CursorDisplayActive;
             cursorOverrideActive = true;
@@ -204,15 +202,8 @@ namespace DebugMod
         {
             if (!cursorOverrideActive) return;
 
-            On.InputHandler.OnGUI -= CursorDisplayActive;
             ModHooks.Instance.CursorHook -= CursorDisplayActive;
             cursorOverrideActive = false;
-        }
-
-        private static void CursorDisplayActive(On.InputHandler.orig_OnGUI orig, InputHandler self)
-        {
-            orig(self);
-            Cursor.visible = true;
         }
 
         private static void CursorDisplayActive()

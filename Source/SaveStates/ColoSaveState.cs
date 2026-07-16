@@ -205,7 +205,6 @@ namespace DebugMod
             "room_colosseum_bronze",
             "room_colosseum_silver",
             "room_colosseum_gold"
-            //Panths ()
         };
 
         public static string[] ignoreWaves =

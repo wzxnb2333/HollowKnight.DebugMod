@@ -27,7 +27,8 @@ namespace DebugMod
 
         public GameObject canvas;
         private static GUIController _instance;
-        private Vector2Int _resolution;
+        private int _screenWidth;
+        private int _screenHeight;
         private float? _resizeDetectedAt;
         private bool _manualRebuild;
         private bool _usingChinese;
@@ -102,7 +103,6 @@ namespace DebugMod
 
             try
             {
-                CanvasTextField.InitializeHook();
                 EnemiesPanel.Reset();
                 CanvasNode.DestroyAll();
                 if (canvas != null)
@@ -140,7 +140,8 @@ namespace DebugMod
                 CanvasButton.BuildHoverBorder();
                 ConfirmDialog.BuildPanel();
 
-                _resolution = new Vector2Int(Screen.width, Screen.height);
+                _screenWidth = Screen.width;
+                _screenHeight = Screen.height;
                 _usingChinese = Localization.IsSimplifiedChinese;
                 _resizeDetectedAt = null;
                 _manualRebuild = false;
@@ -185,9 +186,10 @@ namespace DebugMod
                 BuildMenus();
             }
 
-            if (_resolution.x != Screen.width || _resolution.y != Screen.height)
+            if (_screenWidth != Screen.width || _screenHeight != Screen.height)
             {
-                _resolution = new Vector2Int(Screen.width, Screen.height);
+                _screenWidth = Screen.width;
+                _screenHeight = Screen.height;
                 _resizeDetectedAt = Time.realtimeSinceStartup;
             }
 

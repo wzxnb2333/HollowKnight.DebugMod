@@ -24,7 +24,6 @@ namespace DebugMod
 
         //used to stop double loads/saves
         public static bool loadingSavestate { get; private set; }
-        internal static bool isPanthState = false;
 
         [Serializable]
         public class SaveStateData
@@ -243,22 +242,9 @@ namespace DebugMod
                 //prevents silly things from happening
                 Time.timeScale = 0;
 
-            //setup panth stuff since it wants to be loaded one room ahead of time
-            if (PanthSaveState.panthSequences.Contains(data.roomSpecificOptions) && (data.saveScene != "GG_Atrium") &&  (data.saveScene != "GG_Atrium_Roof"))
-            {
-                PanthSaveState.LoadPanthScene(data.roomSpecificOptions, data.specialIndex);
-            }
-
             //called here because this needs to be done here
             if (DebugMod.savestateFixes)
             {
-                //TODO: Cleaner way to do this? Also get it to actually work
-                //prevent hazard respawning
-                if (DebugMod.CurrentHazardCoro != null) HeroController.instance.StopCoroutine(DebugMod.CurrentHazardCoro);
-                if (DebugMod.CurrentInvulnCoro != null) HeroController.instance.StopCoroutine(DebugMod.CurrentInvulnCoro);
-                DebugMod.CurrentHazardCoro = null;
-                DebugMod.CurrentInvulnCoro = null;
-
                 //fixes knockback storage
                 ReflectionHelper.CallMethod(HeroController.instance, "CancelDamageRecoil");
 
@@ -302,42 +288,19 @@ namespace DebugMod
             //this kills enemies that were dead on the state, they respawn from previous code
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(data.savedSd), SceneData.instance);
 
-            //TODO:Set this more eloquently
-            if (isPanthState)
-            {
-                HeroController.instance.IgnoreInputWithoutReset();
-                HeroController.instance.EnterWithoutInput(true);
-                GameManager.instance.BeginSceneTransition
-                (
-                    new DebugModSaveStateSceneLoadInfo
-                    {
-                        SceneName = data.saveScene,
-                        HeroLeaveDirection = GatePosition.unknown,
-                        EntryGateName = "door_dreamEnter",
-                        EntryDelay = 0f,
-                        WaitForSceneTransitionCameraFade = false,
-                        Visualization = GameManager.SceneLoadVisualizations.GodsAndGlory,
-                        AlwaysUnloadUnusedAssets = true
-                    }
-                );
-            }   
-            else
-            {
-
-                GameManager.instance.BeginSceneTransition
-                (
-                    new DebugModSaveStateSceneLoadInfo
-                    {
-                        SceneName = data.saveScene,
-                        HeroLeaveDirection = GatePosition.unknown,
-                        EntryGateName = "dreamGate",
-                        EntryDelay = 0f,
-                        WaitForSceneTransitionCameraFade = false,
-                        Visualization = 0,
-                        AlwaysUnloadUnusedAssets = true
-                    }
-                );
-            }
+            GameManager.instance.BeginSceneTransition
+            (
+                new DebugModSaveStateSceneLoadInfo
+                {
+                    SceneName = data.saveScene,
+                    HeroLeaveDirection = GatePosition.unknown,
+                    EntryGateName = "dreamGate",
+                    EntryDelay = 0f,
+                    WaitForSceneTransitionCameraFade = false,
+                    Visualization = 0,
+                    AlwaysUnloadUnusedAssets = true
+                }
+            );
 
             yield return new WaitUntil(() => USceneManager.GetActiveScene().name == data.saveScene);
 
@@ -351,11 +314,10 @@ namespace DebugMod
                 yield return new WaitUntil(() => GameManager.instance.IsInSceneTransition == false);
                 for (int i = 1; i < sceneData.Length; i++)
                 {
-                    On.GameManager.UpdateSceneName += sceneData[i].UpdateSceneNameOverride;
                     AsyncOperation loadop = USceneManager.LoadSceneAsync(sceneData[i].name, LoadSceneMode.Additive);
                     loadop.allowSceneActivation = true;
                     yield return loadop;
-                    On.GameManager.UpdateSceneName -= sceneData[i].UpdateSceneNameOverride;
+                    sceneData[i].UpdateSceneNameOverride();
                     GameManager.instance.RefreshTilemapInfo(sceneData[i].name);
                     GameManager.instance.cameraCtrl.SceneInit();
                 }
@@ -394,7 +356,7 @@ namespace DebugMod
                 DebugMod.settings.ShowHitBoxes = cs;
             }
 
-            if (!isPanthState) ReflectionHelper.CallMethod(HeroController.instance, "FinishedEnteringScene", true, false);
+            ReflectionHelper.CallMethod(HeroController.instance, "FinishedEnteringScene", true, false);
 
             if (data.roomSpecificOptions != "0" && data.roomSpecificOptions != null)
             {
@@ -415,15 +377,13 @@ namespace DebugMod
                     HeroController.instance.UnPause();
                 }
                 MenuButtonList.ClearAllLastSelected();
-                TimeController.GenericTimeScale = 1f;
+                Time.timeScale = 1f;
             }
 
             TimeSpan loadingStateTime = loadingStateTimer.Elapsed;
 
             HUDFixes();
             
-            if (isPanthState) yield return PanthSaveState.SetupPanthTransition();
-
             Console.AddLine("Loaded savestate in " +
                 string.Format("{0:00}.{1:000}", (int)loadingStateTime.TotalSeconds, loadingStateTime.Milliseconds) + "s");
             }
@@ -431,7 +391,6 @@ namespace DebugMod
             {
                 Time.timeScale = DebugMod.CurrentTimeScale;
                 DebugMod.stateOnDeath = stateondeath;
-                isPanthState = false;
                 loadingSavestate = false;
             }
         }
